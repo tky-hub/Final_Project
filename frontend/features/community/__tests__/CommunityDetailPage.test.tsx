@@ -1,0 +1,88 @@
+import { CommunityDetailPage } from '@/features/community/CommunityDetailPage';
+import { communityApi } from '@/lib/api/community';
+import { authClient } from '@/lib/auth-client';
+import type { ThreadDetail } from '@/types/community';
+import { render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+vi.mock('@/lib/auth-client', () => ({
+  authClient: { useSession: vi.fn() },
+}));
+
+vi.mock('@/lib/api/community', async (importOriginal) => {
+  const original = await importOriginal<typeof import('@/lib/api/community')>();
+  return {
+    ...original,
+    communityApi: {
+      findThread: vi.fn(),
+      findComments: vi.fn(),
+      createComment: vi.fn(),
+      findPublicProfile: vi.fn(),
+    },
+  };
+});
+
+const baseThread: ThreadDetail = {
+  id: 'thread-id',
+  title: '高尾山について',
+  description: '初心者向けの情報交換です。',
+  commentCount: 0,
+  status: 'open',
+  lastCommentedAt: '2026-08-01T00:00:00.000Z',
+  createdAt: '2026-08-01T00:00:00.000Z',
+  updatedAt: '2026-08-01T00:00:00.000Z',
+  author: { userId: 'owner-id', nickname: '投稿者', avatarUrl: null },
+  mountain: null,
+  safetyNotice: '公式情報も確認してください。',
+};
+
+describe('CommunityDetailPage', () => {
+  beforeEach(() => {
+    vi.mocked(authClient.useSession).mockReturnValue({
+      data: { user: { id: 'owner-id' } },
+      isPending: false,
+    } as ReturnType<typeof authClient.useSession>);
+    vi.mocked(communityApi.findThread).mockResolvedValue(baseThread);
+    vi.mocked(communityApi.findComments).mockResolvedValue({
+      items: [],
+      page: 1,
+      limit: 20,
+      totalCount: 0,
+      hasNext: false,
+    });
+    vi.mocked(communityApi.createComment).mockResolvedValue({
+      id: 'comment-id',
+      threadId: 'thread-id',
+      content: '参考になりました',
+      createdAt: '2026-08-01T01:00:00.000Z',
+      updatedAt: '2026-08-01T01:00:00.000Z',
+      author: { userId: 'owner-id', nickname: '投稿者', avatarUrl: null },
+    });
+  });
+
+  it('本人に編集・削除を表示し、closedスレッドでは投稿を無効化する', async () => {
+    vi.mocked(communityApi.findThread).mockResolvedValue({ ...baseThread, status: 'closed' });
+    render(<CommunityDetailPage threadId="thread-id" />);
+
+    expect(await screen.findByRole('heading', { name: '高尾山について' })).toBeVisible();
+    expect(screen.getByRole('link', { name: /編集/ })).toBeVisible();
+    expect(screen.getByRole('button', { name: /削除/ })).toBeVisible();
+    expect(screen.getByLabelText('コメントを投稿')).toBeDisabled();
+    expect(screen.getByRole('button', { name: '投稿する' })).toBeDisabled();
+  });
+
+  it('コメントを投稿して一覧とスレッドを再取得する', async () => {
+    const user = userEvent.setup();
+    render(<CommunityDetailPage threadId="thread-id" />);
+    await screen.findByRole('heading', { name: '高尾山について' });
+
+    await user.type(screen.getByLabelText('コメントを投稿'), '参考になりました');
+    await user.click(screen.getByRole('button', { name: '投稿する' }));
+
+    await waitFor(() =>
+      expect(communityApi.createComment).toHaveBeenCalledWith('thread-id', '参考になりました'),
+    );
+    await waitFor(() => expect(communityApi.findThread).toHaveBeenCalledTimes(2));
+  });
+});
