@@ -79,3 +79,31 @@ export interface UpdateCommentInput {
   content: string;
   updatedAt: string;
 }
+
+export type ReportTargetType = 'thread' | 'comment';
+
+export type ReportReasonCode =
+  | 'nuisance'
+  | 'defamation'
+  | 'dangerous_information'
+  | 'personal_information'
+  | 'commercial_solicitation'
+  | 'copyright'
+  | 'other';
+
+export interface CreateReportInput {
+  targetType: ReportTargetType;
+  targetId: string;
+  reasonCode: ReportReasonCode;
+  detail?: string;
+}
+
+export interface ReportItem {
+  id: string;
+  targetType: ReportTargetType;
+  targetId: string;
+  reasonCode: ReportReasonCode;
+  detail: string | null;
+  status: string;
+  createdAt: string;
+}
