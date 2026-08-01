@@ -1,0 +1,11 @@
+/**
+ * GET /api/posts の一覧に含まれる、投稿1件分のレスポンス項目。
+ */
+export class PostSummaryDto {
+  id!: string;
+  userId!: string;
+  siteId!: string;
+  photoUrl!: string | null;
+  caption!: string | null;
+  postedAt!: Date;
+}

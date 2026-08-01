@@ -1,0 +1,62 @@
+@import 'tailwindcss';
+
+/* --------------------------
+    フォント
+----------------------------- */
+@font-face {
+  font-family: 'HannariMin';
+  src:
+    url('/fonts/HannariMincho-Regular.woff2') format('woff2'),
+    url('/fonts/HannariMincho-Regular.otf') format('opentype');
+  font-weight: normal;
+  font-style: normal;
+  font-display: swap;
+}
+
+:root {
+  --background: #ffffff;
+  --foreground: #171717;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+}
+
+@theme {
+  /* ベースカラー */
+  --color-primary: #9fddc7;
+  --color-secondary: #0f6b54;
+  --color-bg: #f9dccf;
+  --color-accent: #f6c36b;
+  --color-txt-main: #4a3428;
+  --color-txt-sub: #ffffff;
+  --color-gray-scale: #d9d6d0;
+  --color-gray-light: #f5f5f3;
+
+  /* 補助カラー */
+  --color-momiji: #e88b6e; /* 紅葉・大地 */
+  --color-iwa: #8b8579; /* 岩・道 */
+  --color-accent-yellow: #f2d34c; /* アクセントイエロー */
+
+  /* フォント */
+  --font-hannari: 'HannariMin', serif;
+  --font-zen-antique-soft: var(--font-zen-antique-soft), serif;
+}
+
+/* ダークモード：実装間に合えば対応予定。それまでコメントアウト
+@media (prefers-color-scheme: dark) {
+  :root {
+    --background: #0a0a0a;
+    --foreground: #ededed;
+  }
+}
+*/
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-hannari);
+}

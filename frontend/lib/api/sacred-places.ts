@@ -1,0 +1,49 @@
+// frontend/lib/api/sacred-places.ts
+import type { SacredPlace, SacredPlaceSummary } from '@/types/sacred-place';
+import type { SacredPlaceDetail } from '@/types/sacred-place-detail';
+
+type FetchSacredPlacesParams = {
+  category?: string;
+  keyword?: string;
+};
+
+export async function fetchSacredPlaces(
+  params: FetchSacredPlacesParams = {},
+): Promise<SacredPlace[]> {
+  const query = new URLSearchParams();
+  if (params.category) query.set('category', params.category);
+  if (params.keyword) query.set('keyword', params.keyword);
+
+  const queryString = query.toString();
+  const url = `/api/sacred-places${queryString ? `?${queryString}` : ''}`;
+
+  const res = await fetch(url);
+  if (!res.ok) {
+    throw new Error('聖地情報の取得に失敗しました。');
+  }
+  return res.json();
+}
+
+/**
+ * GET /api/sacred-places/:id
+ * 聖地情報プレビュー（モーダル）用のサマリー情報を取得する。
+ */
+export async function fetchSacredPlaceSummary(id: string): Promise<SacredPlaceSummary> {
+  const res = await fetch(`/api/sacred-places/${id}`);
+  if (!res.ok) {
+    throw new Error('聖地情報の取得に失敗しました。');
+  }
+  return res.json();
+}
+
+/**
+ * GET /api/sacred-places/:id/detail
+ * 聖地情報詳細ページ用のデータを取得する（天気・紹介文・持ち物リスト等をまとめて返す想定）。
+ */
+export async function fetchSacredPlaceDetail(id: string): Promise<SacredPlaceDetail> {
+  const res = await fetch(`/api/sacred-places/${id}/detail`);
+  if (!res.ok) {
+    throw new Error('聖地情報の詳細取得に失敗しました。');
+  }
+  return res.json();
+}

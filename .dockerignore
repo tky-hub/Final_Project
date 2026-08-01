@@ -1,0 +1,32 @@
+# =====================
+# 共通
+# =====================
+node_modules/
+coverage/
+.git
+.gitignore
+.DS_Store
+*.log
+README.md
+
+.env
+.env.local
+.env.*.local
+
+.vscode/
+.idea/
+.history/
+
+# =====================
+# frontend (Next.js)
+# =====================
+.next/
+out/
+build/
+next-env.d.ts
+.vercel/
+
+# =====================
+# backend (NestJS)
+# =====================
+dist/

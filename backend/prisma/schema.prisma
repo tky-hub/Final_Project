@@ -1,0 +1,491 @@
+// ============================================================================
+// めぐり結び - Prisma Schema
+// Issue #57: DBスキーマ全体マイグレーション
+//
+// 参照元: docs-db-design.md（確定版）
+//
+// 【重要な前提・注意事項】
+// 1. ORMはPrisma前提で作成しています（README上は「要チーム確認」のままですが、
+//    CONTRIBUTING/READMEの起動コマンドが一貫してprisma想定のため、実務上の
+//    デフォルトとして採用しました。Drizzleに決定した場合は別途書き直しが必要です）。
+// 2. User / Session / Account / Verification の4モデルは Better Auth が
+//    `npx @better-auth/cli generate` で自動生成・上書きする想定のモデルです。
+//    ここでは他テーブルとのリレーションを成立させるための「土台」として定義して
+//    いますが、②担当が auth.ts（Better Auth設定）を実装し、CLIを実行した際に
+//    生成される定義を正としてマージし直してください（特にAccount/Sessionの
+//    詳細カラムはBetter Authの実装依存です）。
+// 3. id型は原則UUID（Prisma側で発行、DB拡張不要の @default(uuid()) 方式）。
+//    ただしUser系（Better Auth管理）はBetter Auth側でid発行するため
+//    @default(uuid()) を付けていません。
+// 4. 命名規則：テーブル名・カラム名はDB設計書5節に従いsnake_case
+//    （@@map / @map で対応）。Prisma Client上のフィールド名はcamelCase。
+// 5. DB設計書で「UUID / BIGINT」と併記されていた箇所は、上記3の理由により
+//    UUID（String）に統一しました。
+// 6. 座標(latitude/longitude)は Decimal(9,6) を仮採用（要件定義書10章で
+//    PostGIS採用可否は「未確定」のままのため、DECIMAL型のシンプルな設計を維持）。
+// 7. 一意制約（@@unique）等、DB設計書に明記のない箇所でも整合性のために
+//    追加した部分があります（例：badges.site_id の一意制約＝1聖地1バッジの
+//    強制、user_badges/favorite_mountainsの重複防止）。要チームレビュー。
+// 8. 【2026/07/23更新】②担当のマイページ／コミュニティページ基本設計書を反映し
+//    以下を修正・追加しました。
+//    - Thread.mountain の削除動作を SET NULL → RESTRICT に修正
+//    - Thread / Comment に②指定の複合インデックスを追加
+//    - reports テーブルを新規追加（DB設計書「確定版」19テーブルへの抜け漏れ。
+//      要件定義書FR-007の通報機能に対応。全20テーブル構成に変更）
+//    reports の status コード（pending/in_review/resolved/rejected）は
+//    ②設計書に明記がないため③が暫定採用。要チーム確認。
+// ============================================================================
+
+// 【2026/07/24追記】Prisma 7対応。generatorをprisma-client-js→prisma-client
+// に変更（outputが必須になった）。datasource.urlはprisma.config.ts側に移動
+// したため、ここからは削除している（v7ではschema.prisma内のurlはエラーになる）
+generator client {
+  provider     = "prisma-client"
+  output       = "../src/generated/prisma"
+  moduleFormat = "cjs"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ----------------------------------------------------------------------------
+// Better Auth管理領域（3-1・3-1-1参照）
+// ----------------------------------------------------------------------------
+
+/// Better Auth管理・拡張フィールドあり（status: ②の退会機能に伴い追加）
+/// 【注意】本モデルはBetter Auth CLI (`@better-auth/cli generate`) による
+/// 生成・上書き対象。bio/image/roleは意図的に持たせない（3-1参照）。
+model User {
+  id            String   @id
+  name          String
+  email         String   @unique
+  emailVerified Boolean  @default(false)
+  /// Better Auth標準互換用。公開アバターの参照元はUserProfile.avatarUrlとする
+  image         String?
+  /// アカウント状態: active / withdrawn（論理削除方式。退会時もレコードは削除しない）
+  status        String   @default("active")
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  profile           UserProfile?
+  sessions          Session[]
+  accounts          Account[]
+  subscriptions     Subscription[]
+  posts             Post[]
+  comments          Comment[]
+  threads           Thread[]
+  userBadges        UserBadge[]
+  favoriteMountains FavoriteMountain[]
+  createdSites      SacredSite[]       @relation("SacredSiteCreatedBy")
+  reports           Report[]
+
+  @@map("user")
+}
+
+/// Better Auth自動生成（ログインセッション情報）。詳細カラムはCLI生成後に反映。
+
+model Session {
+  id        String   @id
+  userId    String
+  token     String   @unique
+  expiresAt DateTime
+  ipAddress String?
+  userAgent String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("session")
+}
+
+
+/// Better Auth自動生成（認証情報。パスワードはuserではなくaccountに保存）
+
+model Account {
+  id                    String    @id
+  userId                String
+  accountId             String
+  providerId            String
+  accessToken           String?
+  refreshToken          String?
+  accessTokenExpiresAt  DateTime?
+  refreshTokenExpiresAt DateTime?
+  scope                 String?
+  idToken               String?
+  password              String?
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("account")
+}
+
+
+/// Better Auth自動生成（メール確認等のトークン管理）
+
+model Verification {
+  id         String   @id
+  identifier String
+  value      String
+  expiresAt  DateTime
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@index([identifier])
+  @@map("verification")
+}
+
+
+/// 公開プロフィール情報（3-1-1参照。②担当）。認証の核(user)とは分離して管理
+
+model UserProfile {
+  id        String   @id @default(uuid())
+  userId    String   @unique @map("user_id")
+  nickname  String
+  avatarUrl String?  @map("avatar_url")
+  bio       String?
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("user_profiles")
+}
+
+
+// ----------------------------------------------------------------------------
+// 決済（3-2参照）
+// ----------------------------------------------------------------------------
+
+/// Stripeサブスクの契約状態（②③統合版）
+model Subscription {
+  id                    String    @id @default(uuid())
+  userId                String    @map("user_id")
+  stripeSubscriptionId  String    @map("stripe_subscription_id")
+  paymentCustomerId     String    @map("payment_customer_id")
+  paymentMethodSummary  String?   @map("payment_method_summary")
+  plan                  String
+  status                String
+  currentPeriodEnd      DateTime? @map("current_period_end")
+  createdAt             DateTime  @default(now()) @map("created_at")
+  updatedAt             DateTime  @updatedAt @map("updated_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("subscriptions")
+}
+
+// ----------------------------------------------------------------------------
+// 山・聖地情報（3-3・3-4参照）★③担当ドメインの中核
+// ----------------------------------------------------------------------------
+
+/// 山マスタ（ユーザーには見せない内部的なグルーピング単位。3-3参照）
+model Mountain {
+  id                 String   @id @default(uuid())
+  name               String
+  nameKana           String   @map("name_kana")
+  prefecture         String
+  elevation          Int
+  difficulty         String?
+  recommendedSeason  String?  @map("recommended_season")
+  latitude           Decimal  @db.Decimal(9, 6)
+  longitude          Decimal  @db.Decimal(9, 6)
+  /// 気象庁天気予報APIの地域コード（要事前調査・登録）
+  jmaAreaCode        String?  @map("jma_area_code")
+  /// 【2026/07/23追加・④担当と合意】AIが`mountain_equipment`（装備品マスタ）を
+  /// もとに整形した「持ち物リスト」の文章。同じ山であれば装備は基本共通という
+  /// 判断から、聖地(sacred_sites)側ではなくmountains側に持たせる方針で確定
+  equipmentSummary   String?  @db.Text @map("equipment_summary")
+  createdAt          DateTime @default(now()) @map("created_at")
+  updatedAt          DateTime @updatedAt @map("updated_at")
+
+  sacredSites       SacredSite[]
+  mountainEquipment MountainEquipment[]
+  announcements     Announcement[]
+  threads           Thread[]
+  favoriteMountains FavoriteMountain[]
+
+  @@map("mountains")
+}
+
+/// 聖地：物語を持つ個別スポット（ユーザーが直接触れる基本単位。3-4参照）
+model SacredSite {
+  id            String   @id @default(uuid())
+  mountainId    String?  @map("mountain_id")
+  name          String
+  categoryId    String   @map("category_id")
+  /// 由来・説明文（AI生成の紹介文もここに格納）
+  description   String?  @db.Text
+  /// Annict APIの作品ID（要確認）
+  annictWorkId  String?  @map("annict_work_id")
+  prefecture    String
+  latitude      Decimal  @db.Decimal(9, 6)
+  longitude     Decimal  @db.Decimal(9, 6)
+  /// 【2026/07/26追加・#58実装時に判明】一覧・モーダル表示用の代表写真URL。
+  /// 運営がSeedデータ投入時に用意する想定（投稿写真とは別。投稿ゼロの
+  /// 段階でも一覧に画像が表示されるようにするため）
+  thumbnailUrl  String?  @map("thumbnail_url")
+  createdBy     String?  @map("created_by")
+  createdAt     DateTime @default(now()) @map("created_at")
+  updatedAt     DateTime @updatedAt @map("updated_at")
+
+  mountain      Mountain?      @relation(fields: [mountainId], references: [id])
+  category      Category       @relation(fields: [categoryId], references: [id])
+  createdByUser User?          @relation("SacredSiteCreatedBy", fields: [createdBy], references: [id])
+  posts         Post[]
+  badges        Badge[]
+  ambientSounds AmbientSound[]
+
+  @@index([mountainId])
+  @@index([categoryId])
+  @@map("sacred_sites")
+}
+
+/// 装備品マスタ（3-5参照）
+model Equipment {
+  id   String  @id @default(uuid())
+  name String
+  icon String?
+
+  mountainEquipment MountainEquipment[]
+
+  @@map("equipment")
+}
+
+/// カテゴリマスタ（固定リストではなく運用しながら増減できるデータ。3-6参照）
+model Category {
+  id        String @id @default(uuid())
+  name      String
+  sortOrder Int    @map("sort_order")
+
+  sacredSites SacredSite[]
+
+  @@map("categories")
+}
+
+/// 中間テーブル：山ごとの推奨装備とそのレベル（3-7参照）
+model MountainEquipment {
+  id             String @id @default(uuid())
+  mountainId     String @map("mountain_id")
+  equipmentId    String @map("equipment_id")
+  /// 必須／推奨／あると安心
+  requiredLevel  String @map("required_level")
+
+  mountain  Mountain  @relation(fields: [mountainId], references: [id], onDelete: Cascade)
+  equipment Equipment @relation(fields: [equipmentId], references: [id], onDelete: Cascade)
+
+  @@unique([mountainId, equipmentId])
+  @@map("mountain_equipment")
+}
+
+/// お知らせ（3-8参照。運営が随時更新。投稿は運営限定）
+model Announcement {
+  id          String   @id @default(uuid())
+  title       String
+  /// AIが公式情報＋関連情報を整理・要約して生成する想定
+  content     String?  @db.Text
+  mountainId  String?  @map("mountain_id")
+  publishedAt DateTime @map("published_at")
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  mountain Mountain? @relation(fields: [mountainId], references: [id])
+
+  @@index([mountainId])
+  @@map("announcements")
+}
+
+/// ユーザーの思い出投稿（聖地単位。ソフトデリート対応。3-9参照）
+model Post {
+  id        String    @id @default(uuid())
+  userId    String    @map("user_id")
+  siteId    String    @map("site_id")
+  /// 写真（1投稿1枚）
+  photoUrl  String?   @map("photo_url")
+  /// 投稿コメント・感想
+  caption   String?   @db.Text
+  postedAt  DateTime  @map("posted_at")
+  /// 論理削除用（ソフトデリート）
+  deletedAt DateTime? @map("deleted_at")
+  createdAt DateTime  @default(now()) @map("created_at")
+  updatedAt DateTime  @updatedAt @map("updated_at")
+
+  user User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  site SacredSite @relation(fields: [siteId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([siteId])
+  @@map("posts")
+}
+
+/// 環境音（聖地情報詳細ページで再生。3-9-1参照。新規テーブル）
+model AmbientSound {
+  id        String   @id @default(uuid())
+  siteId    String   @map("site_id")
+  soundUrl  String   @map("sound_url")
+  /// シーン種別（森／夜／焚き火 等）
+  sceneType String   @map("scene_type")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  site SacredSite @relation(fields: [siteId], references: [id], onDelete: Cascade)
+
+  @@index([siteId])
+  @@map("ambient_sounds")
+}
+
+// ----------------------------------------------------------------------------
+// コミュニティ（3-10・3-11参照。②担当実装、テーブル設計は③）
+// ----------------------------------------------------------------------------
+
+/// コミュニティ・スレッド（親）。発言小町方式・部屋分けなし（3-10参照）
+
+model Thread {
+  id              String    @id @default(uuid())
+  userId          String    @map("user_id")
+  /// 関連する山（任意）。山と関係ないスレッドはNULL
+  mountainId      String?   @map("mountain_id")
+  title           String    @db.VarChar(100)
+  description     String?   @db.VarChar(5000)
+  /// コメント数（非正規化カウンタ。コメント投稿時にインクリメント）
+  commentCount    Int       @default(0) @map("comment_count")
+  /// open / closed / deleted
+  status          String    @default("open") @db.VarChar(20)
+  lastCommentedAt DateTime  @default(now()) @map("last_commented_at")
+  /// 論理削除日時。通常の一覧・詳細ではNULLのレコードだけを表示する
+  deletedAt       DateTime? @map("deleted_at")
+  createdAt       DateTime  @default(now()) @map("created_at")
+  updatedAt       DateTime  @updatedAt @map("updated_at")
+
+  user     User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// 【②コミュニティページ基本設計書8.5準拠】参照中の山が削除されてスレッドが
+  /// 孤立しないよう、削除動作はRESTRICT（他③テーブルのmountain_idはSET NULL
+  /// のままなので、このテーブルだけ挙動が異なる点に注意）
+  mountain Mountain? @relation(fields: [mountainId], references: [id], onDelete: Restrict)
+  comments Comment[]
+
+  @@index([userId])
+  @@index([status, lastCommentedAt(sort: Desc)])
+  @@index([createdAt])
+  /// 【②コミュニティページ基本設計書8.5準拠】山別・最新コメント順の一覧検索用の複合インデックス
+  @@index([mountainId, status, lastCommentedAt(sort: Desc)])
+  @@map("threads")
+}
+
+
+/// コミュニティ・コメント（子）。旧posts.comments(post_idベース)から置き換え済み（3-11参照）
+
+model Comment {
+  id        String    @id @default(uuid())
+  threadId  String    @map("thread_id")
+  userId    String    @map("user_id")
+  content   String    @db.VarChar(1000)
+  /// 論理削除日時。通常のコメント一覧ではNULLのレコードだけを表示する
+  deletedAt DateTime? @map("deleted_at")
+  createdAt DateTime  @default(now()) @map("created_at")
+  updatedAt DateTime  @updatedAt @map("updated_at")
+
+  thread Thread @relation(fields: [threadId], references: [id], onDelete: Restrict)
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  /// 【②コミュニティページ基本設計書8.5準拠】スレッド内の時系列表示用の複合インデックス
+  @@index([threadId, createdAt])
+  @@index([userId])
+  @@map("comments")
+}
+
+
+// ----------------------------------------------------------------------------
+// バッジ・お気に入り（3-12〜3-14参照。①担当実装、テーブル設計は③）
+// ----------------------------------------------------------------------------
+
+/// バッジマスタ（聖地単位＝1聖地1バッジ。3-12参照）
+model Badge {
+  id          String   @id @default(uuid())
+  name        String
+  iconUrl     String   @map("icon_url")
+  /// 対応する聖地（1聖地＝1バッジのため一意制約を追加）
+  siteId      String   @unique @map("site_id")
+  description String?  @db.Text
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  site       SacredSite  @relation(fields: [siteId], references: [id], onDelete: Cascade)
+  userBadges UserBadge[]
+
+  @@map("badges")
+}
+
+/// ユーザーごとのバッジ獲得記録（中間テーブル。3-13参照）
+model UserBadge {
+  id         String   @id @default(uuid())
+  userId     String   @map("user_id")
+  badgeId    String   @map("badge_id")
+  achievedAt DateTime @map("achieved_at")
+
+  user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  badge Badge @relation(fields: [badgeId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, badgeId])
+  @@map("user_badges")
+}
+
+/// ユーザーがお気に入り登録した山（3-14参照）
+model FavoriteMountain {
+  id         String   @id @default(uuid())
+  userId     String   @map("user_id")
+  mountainId String   @map("mountain_id")
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  mountain Mountain @relation(fields: [mountainId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, mountainId])
+  @@map("favorite_mountains")
+}
+
+// ----------------------------------------------------------------------------
+// 通報（3-11-1参照。DB設計書「確定版」に抜け漏れがあり、2026/07/23追記。
+// ②担当のコミュニティページ基本設計書8.1・9章のFR-007通報機能に対応）
+// ----------------------------------------------------------------------------
+
+/// 通報（②担当実装、テーブル設計は③）。target_idはthreads/commentsを指す
+/// ポリモーフィック関連のため、意図的にDBレベルのFK制約を付けていない
+/// （②設計書の注記と同じ判断）。
+
+
+model Report {
+  id             String   @id @default(uuid())
+  reporterUserId String   @map("reporter_user_id")
+  /// 通報対象の種別: thread / comment
+  targetType     String   @map("target_type") @db.VarChar(20)
+  /// 通報対象のID（target_typeに応じてthreads.idまたはcomments.idを指す）
+  targetId       String   @map("target_id")
+  /// 迷惑行為／誹謗中傷／危険情報／個人情報／営利・勧誘／著作権／その他
+  reasonCode     String   @map("reason_code") @db.VarChar(50)
+  detail         String?  @db.VarChar(1000)
+  /// 【②確認済み・2026/07/23】pending / in_review / resolved / rejected で確定
+  status         String   @default("pending") @db.VarChar(20)
+  createdAt      DateTime @default(now()) @map("created_at")
+
+  reporterUser User @relation(fields: [reporterUserId], references: [id], onDelete: Cascade)
+
+  /// 【②コミュニティページ基本設計書8.5準拠】対応状況ごとの一覧表示用インデックス
+  @@index([status, createdAt])
+  /// 自分の通報一覧を新しい順に取得するためのインデックス
+  @@index([reporterUserId, createdAt(sort: Desc)])
+  /// 【②確認済み・2026/07/23：重複通報防止はDB制約で担保する方針に確定】
+  /// 実際の制約は「reporter_user_id + target_type + target_id の組み合わせで
+  /// statusがpendingまたはin_reviewのものは1件まで」という部分一意インデックス
+  /// （WHERE句付き）。
+  /// Prismaの@@uniqueはWHERE句（部分インデックス）を表現できないため、
+  /// 実体はコミュニティテーブル作成マイグレーションへ手書きSQLで追加する。
+  /// schema.prisma単体を見てもこの制約は分からない点に注意。
+  @@map("reports")
+}
