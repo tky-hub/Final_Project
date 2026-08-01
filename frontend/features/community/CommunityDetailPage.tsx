@@ -1,6 +1,7 @@
 'use client';
 
 import { EmptyState, ErrorState, LoadingState } from '@/components/community/CommunityAsyncState';
+import { ConfirmDialog } from '@/components/community/ConfirmDialog';
 import { PublicProfileDialog } from '@/components/community/PublicProfileDialog';
 import { UserAvatar } from '@/components/community/UserAvatar';
 import { communityApi, CommunityApiError, communityErrorMessage } from '@/lib/api/community';
@@ -27,9 +28,11 @@ import {
   Trash2,
 } from 'lucide-react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { FormEvent, useCallback, useEffect, useState } from 'react';
 
 export function CommunityDetailPage({ threadId }: { threadId: string }) {
+  const router = useRouter();
   const { data: session } = authClient.useSession();
   const currentUser = session?.user as MypageSessionUser | undefined;
   const [thread, setThread] = useState<ThreadDetail | null>(null);
@@ -43,6 +46,12 @@ export function CommunityDetailPage({ threadId }: { threadId: string }) {
   const [content, setContent] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
+  const [editingCommentId, setEditingCommentId] = useState<string | null>(null);
+  const [editingContent, setEditingContent] = useState('');
+  const [commentActionBusy, setCommentActionBusy] = useState(false);
+  const [actionError, setActionError] = useState<string | null>(null);
+  const [threadDeleteOpen, setThreadDeleteOpen] = useState(false);
+  const [commentToDelete, setCommentToDelete] = useState<CommentItem | null>(null);
 
   const loadThread = useCallback(async () => {
     try {
@@ -139,6 +148,67 @@ export function CommunityDetailPage({ threadId }: { threadId: string }) {
     }
   }
 
+  function conflictMessage(reason: unknown): string {
+    return reason instanceof CommunityApiError && reason.status === 409
+      ? '他の操作によって更新されています。最新の内容を読み込み、もう一度お試しください。'
+      : communityErrorMessage(reason);
+  }
+
+  function beginCommentEdit(comment: CommentItem) {
+    setEditingCommentId(comment.id);
+    setEditingContent(comment.content);
+    setActionError(null);
+  }
+
+  async function saveComment(comment: CommentItem) {
+    const value = editingContent.trim();
+    if (!value || value.length > 1000 || commentActionBusy) return;
+    setCommentActionBusy(true);
+    setActionError(null);
+    try {
+      await communityApi.updateComment(comment.id, {
+        content: value,
+        updatedAt: comment.updatedAt,
+      });
+      setEditingCommentId(null);
+      await Promise.all([loadComments(), loadThread()]);
+    } catch (reason) {
+      setActionError(conflictMessage(reason));
+    } finally {
+      setCommentActionBusy(false);
+    }
+  }
+
+  async function deleteComment() {
+    if (!commentToDelete || commentActionBusy) return;
+    setCommentActionBusy(true);
+    setActionError(null);
+    try {
+      await communityApi.removeComment(commentToDelete.id);
+      setCommentToDelete(null);
+      await Promise.all([loadComments(), loadThread()]);
+    } catch (reason) {
+      setActionError(conflictMessage(reason));
+    } finally {
+      setCommentActionBusy(false);
+    }
+  }
+
+  async function deleteThread() {
+    if (commentActionBusy) return;
+    setCommentActionBusy(true);
+    setActionError(null);
+    try {
+      await communityApi.removeThread(threadId);
+      router.push('/community');
+    } catch (reason) {
+      setActionError(conflictMessage(reason));
+      setThreadDeleteOpen(false);
+    } finally {
+      setCommentActionBusy(false);
+    }
+  }
+
   if (loading) return <LoadingState title="スレッドを読み込んでいます" />;
   if (notFound)
     return (
@@ -211,6 +281,7 @@ export function CommunityDetailPage({ threadId }: { threadId: string }) {
               </Link>
               <button
                 type="button"
+                onClick={() => setThreadDeleteOpen(true)}
                 className="border-momiji text-momiji inline-flex items-center gap-1 rounded-xl border px-3 py-2 text-sm"
               >
                 <Trash2 className="size-4" />
@@ -238,6 +309,18 @@ export function CommunityDetailPage({ threadId }: { threadId: string }) {
       </aside>
 
       <section className="mt-8" aria-labelledby="comments-heading">
+        {actionError && (
+          <div className="mb-4">
+            <ErrorState
+              title="操作を完了できませんでした"
+              description={actionError}
+              onRetry={() => {
+                setActionError(null);
+                void Promise.all([loadComments(), loadThread()]);
+              }}
+            />
+          </div>
+        )}
         <div className="flex items-center justify-between">
           <h2 id="comments-heading" className="flex items-center gap-2 text-2xl font-bold">
             <MessageCircle className="size-6" />
@@ -296,6 +379,7 @@ export function CommunityDetailPage({ threadId }: { threadId: string }) {
           )}
           {comments?.items.map((comment) => {
             const ownsComment = currentUser?.id === comment.author.userId;
+            const editing = editingCommentId === comment.id;
             return (
               <article key={comment.id} className="rounded-2xl bg-white p-4 shadow-sm">
                 <div className="flex gap-3">
@@ -306,14 +390,20 @@ export function CommunityDetailPage({ threadId }: { threadId: string }) {
                   </div>
                   {ownsComment ? (
                     <div className="flex gap-2">
-                      <Link
-                        href={`/community/comments/${comment.id}/edit`}
+                      <button
+                        type="button"
                         aria-label="コメントを編集"
+                        onClick={() => beginCommentEdit(comment)}
                         className="text-secondary p-2"
                       >
                         <Pencil className="size-4" />
-                      </Link>
-                      <button type="button" aria-label="コメントを削除" className="text-momiji p-2">
+                      </button>
+                      <button
+                        type="button"
+                        aria-label="コメントを削除"
+                        onClick={() => setCommentToDelete(comment)}
+                        className="text-momiji p-2"
+                      >
                         <Trash2 className="size-4" />
                       </button>
                     </div>
@@ -327,7 +417,47 @@ export function CommunityDetailPage({ threadId }: { threadId: string }) {
                     </Link>
                   )}
                 </div>
-                <p className="mt-3 text-sm leading-7 whitespace-pre-wrap">{comment.content}</p>
+                {editing ? (
+                  <div className="mt-3">
+                    <label htmlFor={`comment-edit-${comment.id}`} className="sr-only">
+                      コメント内容を編集
+                    </label>
+                    <textarea
+                      id={`comment-edit-${comment.id}`}
+                      value={editingContent}
+                      onChange={(event) => setEditingContent(event.target.value)}
+                      maxLength={1000}
+                      rows={4}
+                      disabled={commentActionBusy}
+                      className="border-gray-scale bg-bg text-txt-main focus:border-secondary focus:ring-primary/50 w-full resize-y rounded-xl border p-3 outline-none focus:ring-2"
+                    />
+                    <div className="mt-2 flex items-center justify-between gap-3">
+                      <span className="text-txt-main/60 text-xs">
+                        {editingContent.length}/1000文字
+                      </span>
+                      <div className="flex gap-2">
+                        <button
+                          type="button"
+                          disabled={commentActionBusy}
+                          onClick={() => setEditingCommentId(null)}
+                          className="border-gray-scale rounded-xl border px-3 py-2 text-sm"
+                        >
+                          キャンセル
+                        </button>
+                        <button
+                          type="button"
+                          disabled={commentActionBusy || !editingContent.trim()}
+                          onClick={() => void saveComment(comment)}
+                          className="bg-accent text-txt-main rounded-xl px-3 py-2 text-sm font-semibold disabled:opacity-50"
+                        >
+                          {commentActionBusy ? '保存中…' : '保存する'}
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                ) : (
+                  <p className="mt-3 text-sm leading-7 whitespace-pre-wrap">{comment.content}</p>
+                )}
               </article>
             );
           })}
@@ -361,6 +491,22 @@ export function CommunityDetailPage({ threadId }: { threadId: string }) {
         key={profileAuthor?.userId ?? 'closed'}
         author={profileAuthor}
         onClose={() => setProfileAuthor(null)}
+      />
+      <ConfirmDialog
+        open={threadDeleteOpen}
+        title="スレッドを削除しますか？"
+        description="スレッドと関連コメントは通常の一覧から表示されなくなります。この操作は取り消せません。"
+        busy={commentActionBusy}
+        onClose={() => setThreadDeleteOpen(false)}
+        onConfirm={() => void deleteThread()}
+      />
+      <ConfirmDialog
+        open={commentToDelete !== null}
+        title="コメントを削除しますか？"
+        description="削除したコメントは元に戻せません。"
+        busy={commentActionBusy}
+        onClose={() => setCommentToDelete(null)}
+        onConfirm={() => void deleteComment()}
       />
     </article>
   );

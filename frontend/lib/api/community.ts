@@ -1,10 +1,13 @@
 import type {
   CommentItem,
+  CreateThreadInput,
   PaginatedResponse,
   PublicProfile,
   ThreadDetail,
   ThreadFilters,
   ThreadSummary,
+  UpdateCommentInput,
+  UpdateThreadInput,
 } from '@/types/community';
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001';
@@ -73,6 +76,21 @@ export const communityApi = {
   findThread(id: string) {
     return communityFetch<ThreadDetail>(`/api/community/threads/${id}`);
   },
+  createThread(input: CreateThreadInput) {
+    return communityFetch<ThreadSummary>('/api/community/threads', {
+      method: 'POST',
+      body: JSON.stringify(input),
+    });
+  },
+  updateThread(id: string, input: UpdateThreadInput) {
+    return communityFetch<ThreadSummary>(`/api/community/threads/${id}`, {
+      method: 'PATCH',
+      body: JSON.stringify(input),
+    });
+  },
+  removeThread(id: string) {
+    return communityFetch<void>(`/api/community/threads/${id}`, { method: 'DELETE' });
+  },
   findComments(threadId: string, page: number, limit: number) {
     return communityFetch<PaginatedResponse<CommentItem>>(
       `/api/community/threads/${threadId}/comments${toQuery({ page, limit })}`,
@@ -83,6 +101,15 @@ export const communityApi = {
       method: 'POST',
       body: JSON.stringify({ content }),
     });
+  },
+  updateComment(id: string, input: UpdateCommentInput) {
+    return communityFetch<CommentItem>(`/api/community/comments/${id}`, {
+      method: 'PATCH',
+      body: JSON.stringify(input),
+    });
+  },
+  removeComment(id: string) {
+    return communityFetch<void>(`/api/community/comments/${id}`, { method: 'DELETE' });
   },
   findPublicProfile(userId: string) {
     return communityFetch<PublicProfile>(`/api/community/users/${userId}/profile`);
