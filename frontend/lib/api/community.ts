@@ -1,8 +1,10 @@
 import type {
   CommentItem,
+  CreateReportInput,
   CreateThreadInput,
   PaginatedResponse,
   PublicProfile,
+  ReportItem,
   ThreadDetail,
   ThreadFilters,
   ThreadSummary,
@@ -110,6 +112,17 @@ export const communityApi = {
   },
   removeComment(id: string) {
     return communityFetch<void>(`/api/community/comments/${id}`, { method: 'DELETE' });
+  },
+  createReport(input: CreateReportInput) {
+    return communityFetch<ReportItem>('/api/community/reports', {
+      method: 'POST',
+      body: JSON.stringify(input),
+    });
+  },
+  findMyReports(page: number, limit: number) {
+    return communityFetch<PaginatedResponse<ReportItem>>(
+      `/api/community/reports/mine${toQuery({ page, limit })}`,
+    );
   },
   findPublicProfile(userId: string) {
     return communityFetch<PublicProfile>(`/api/community/users/${userId}/profile`);
