@@ -1,7 +1,12 @@
 import { HttpStatus } from '@nestjs/common';
 import { ErrorCode } from '../../common/constants/error-code.enum';
 import { AppException } from '../../common/exceptions/app-exception';
-import { CommentRecord, CommunityRepository, ThreadRecord } from './community.repository';
+import {
+  CommentRecord,
+  CommunityRepository,
+  ReportRecord,
+  ThreadRecord,
+} from './community.repository';
 import { CommunityService } from './community.service';
 import { FindCommentsQueryDto } from './dto/find-comments-query.dto';
 import { FindThreadsQueryDto } from './dto/find-threads-query.dto';
@@ -20,6 +25,10 @@ describe('CommunityService', () => {
   const findCommentOwnershipMock = jest.fn();
   const updateCommentMock = jest.fn();
   const softDeleteCommentMock = jest.fn();
+  const reportTargetExistsMock = jest.fn();
+  const unresolvedReportExistsMock = jest.fn();
+  const createReportMock = jest.fn();
+  const findReportsByUserMock = jest.fn();
   const repository = {
     findThreads: findThreadsMock,
     findThreadById: findThreadByIdMock,
@@ -34,6 +43,10 @@ describe('CommunityService', () => {
     findCommentOwnership: findCommentOwnershipMock,
     updateComment: updateCommentMock,
     softDeleteComment: softDeleteCommentMock,
+    reportTargetExists: reportTargetExistsMock,
+    unresolvedReportExists: unresolvedReportExistsMock,
+    createReport: createReportMock,
+    findReportsByUser: findReportsByUserMock,
   } as unknown as jest.Mocked<CommunityRepository>;
   const service = new CommunityService(repository);
   const now = new Date('2026-07-27T00:00:00.000Z');
@@ -60,6 +73,15 @@ describe('CommunityService', () => {
       prefecture: '東京都',
       elevation: 599,
     },
+  };
+  const report: ReportRecord = {
+    id: 'report-id',
+    targetType: 'thread',
+    targetId: 'f586c0df-14b2-42ba-a8b1-8850f60b006b',
+    reasonCode: 'dangerous_information',
+    detail: null,
+    status: 'pending',
+    createdAt: now,
   };
   const comment: CommentRecord = {
     id: 'comment-id',
@@ -381,5 +403,79 @@ describe('CommunityService', () => {
 
     await expect(service.removeComment('comment-id', 'user-id')).resolves.toBeUndefined();
     expect(softDeleteCommentMock).toHaveBeenCalledWith('comment-id', 'thread-id', expect.any(Date));
+  });
+
+  it('存在する対象への通報をpendingで作成する', async () => {
+    reportTargetExistsMock.mockResolvedValue(true);
+    unresolvedReportExistsMock.mockResolvedValue(false);
+    createReportMock.mockResolvedValue(report);
+
+    await expect(
+      service.createReport('user-id', {
+        targetType: 'thread',
+        targetId: report.targetId,
+        reasonCode: 'dangerous_information',
+      }),
+    ).resolves.toEqual(report);
+    expect(createReportMock).toHaveBeenCalledWith(
+      expect.objectContaining({ reporterUserId: 'user-id', status: 'pending' }),
+    );
+  });
+
+  it('削除済み・存在しない通報対象は404を返す', async () => {
+    reportTargetExistsMock.mockResolvedValue(false);
+
+    await expect(
+      service.createReport('user-id', {
+        targetType: 'comment',
+        targetId: report.targetId,
+        reasonCode: 'nuisance',
+      }),
+    ).rejects.toMatchObject({
+      code: ErrorCode.REPORT_TARGET_NOT_FOUND,
+      status: HttpStatus.NOT_FOUND,
+    });
+  });
+
+  it('登録前に未対応の重複通報を409で拒否する', async () => {
+    reportTargetExistsMock.mockResolvedValue(true);
+    unresolvedReportExistsMock.mockResolvedValue(true);
+
+    await expect(
+      service.createReport('user-id', {
+        targetType: 'thread',
+        targetId: report.targetId,
+        reasonCode: 'other',
+      }),
+    ).rejects.toMatchObject({ code: ErrorCode.CONFLICT, status: HttpStatus.CONFLICT });
+    expect(createReportMock).not.toHaveBeenCalled();
+  });
+
+  it('同時通報によるDB一意制約違反を409へ変換する', async () => {
+    reportTargetExistsMock.mockResolvedValue(true);
+    unresolvedReportExistsMock.mockResolvedValue(false);
+    createReportMock.mockRejectedValue({ code: 'P2002' });
+
+    await expect(
+      service.createReport('user-id', {
+        targetType: 'thread',
+        targetId: report.targetId,
+        reasonCode: 'other',
+      }),
+    ).rejects.toMatchObject({ code: ErrorCode.CONFLICT, status: HttpStatus.CONFLICT });
+  });
+
+  it('本人の通報だけをページネーション付きで返す', async () => {
+    findReportsByUserMock.mockResolvedValue([[report], 1]);
+    const query = Object.assign(new FindCommentsQueryDto(), { page: 1, limit: 20 });
+
+    await expect(service.findMyReports('user-id', query)).resolves.toEqual({
+      items: [report],
+      page: 1,
+      limit: 20,
+      totalCount: 1,
+      hasNext: false,
+    });
+    expect(findReportsByUserMock).toHaveBeenCalledWith('user-id', 0, 20);
   });
 });

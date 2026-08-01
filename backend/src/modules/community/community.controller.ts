@@ -18,10 +18,13 @@ import { PaginatedResponse } from '../../common/dto/paginated-response.dto';
 import { CommunityRateLimitGuard } from './community-rate-limit.guard';
 import { CommunityService } from './community.service';
 import { CreateThreadDto } from './dto/create-thread.dto';
+import { CreateReportDto } from './dto/create-report.dto';
 import { CreateCommentDto } from './dto/create-comment.dto';
 import { FindCommentsQueryDto } from './dto/find-comments-query.dto';
 import { FindThreadsQueryDto } from './dto/find-threads-query.dto';
+import { FindReportsQueryDto } from './dto/find-reports-query.dto';
 import { CommentResponseDto } from './dto/comment-response.dto';
+import { ReportResponseDto } from './dto/report-response.dto';
 import { PublicProfileDto, ThreadDetailDto, ThreadSummaryDto } from './dto/thread-response.dto';
 import { UpdateCommentDto } from './dto/update-comment.dto';
 import { UpdateThreadDto } from './dto/update-thread.dto';
@@ -97,6 +100,22 @@ export class CommunityController {
     @CurrentUserId() userId: string,
   ): Promise<void> {
     return this.communityService.removeComment(id, userId);
+  }
+
+  @Post('reports')
+  createReport(
+    @CurrentUserId() userId: string,
+    @Body() dto: CreateReportDto,
+  ): Promise<ReportResponseDto> {
+    return this.communityService.createReport(userId, dto);
+  }
+
+  @Get('reports/mine')
+  findMyReports(
+    @CurrentUserId() userId: string,
+    @Query() query: FindReportsQueryDto,
+  ): Promise<PaginatedResponse<ReportResponseDto>> {
+    return this.communityService.findMyReports(userId, query);
   }
 
   @Get('users/:userId/profile')

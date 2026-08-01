@@ -3,12 +3,20 @@ import { Prisma } from '../../generated/prisma/client';
 import { ErrorCode } from '../../common/constants/error-code.enum';
 import { PaginatedResponse, buildPaginatedResponse } from '../../common/dto/paginated-response.dto';
 import { AppException } from '../../common/exceptions/app-exception';
-import { CommentRecord, CommunityRepository, ThreadRecord } from './community.repository';
+import {
+  CommentRecord,
+  CommunityRepository,
+  ReportRecord,
+  ThreadRecord,
+} from './community.repository';
 import { CommentResponseDto } from './dto/comment-response.dto';
 import { CreateCommentDto } from './dto/create-comment.dto';
 import { CreateThreadDto } from './dto/create-thread.dto';
+import { CreateReportDto, ReportReasonCode, ReportTargetType } from './dto/create-report.dto';
 import { FindCommentsQueryDto } from './dto/find-comments-query.dto';
 import { FindThreadsQueryDto } from './dto/find-threads-query.dto';
+import { FindReportsQueryDto } from './dto/find-reports-query.dto';
+import { ReportResponseDto } from './dto/report-response.dto';
 import { PublicProfileDto, ThreadDetailDto, ThreadSummaryDto } from './dto/thread-response.dto';
 import { UpdateCommentDto } from './dto/update-comment.dto';
 import { UpdateThreadDto } from './dto/update-thread.dto';
@@ -208,6 +216,54 @@ export class CommunityService {
     }
   }
 
+  async createReport(userId: string, dto: CreateReportDto): Promise<ReportResponseDto> {
+    if (!(await this.repository.reportTargetExists(dto.targetType, dto.targetId))) {
+      throw new AppException({
+        code: ErrorCode.REPORT_TARGET_NOT_FOUND,
+        message: '通報対象が見つかりません',
+        statusCode: HttpStatus.NOT_FOUND,
+      });
+    }
+
+    if (await this.repository.unresolvedReportExists(userId, dto.targetType, dto.targetId)) {
+      throw this.duplicateReportException();
+    }
+
+    try {
+      const report = await this.repository.createReport({
+        reporterUserId: userId,
+        targetType: dto.targetType,
+        targetId: dto.targetId,
+        reasonCode: dto.reasonCode,
+        detail: dto.detail || null,
+        status: 'pending',
+      });
+      return this.toReportResponse(report);
+    } catch (error) {
+      if (this.isUniqueConstraintError(error)) {
+        throw this.duplicateReportException();
+      }
+      throw error;
+    }
+  }
+
+  async findMyReports(
+    userId: string,
+    query: FindReportsQueryDto,
+  ): Promise<PaginatedResponse<ReportResponseDto>> {
+    const [reports, totalCount] = await this.repository.findReportsByUser(
+      userId,
+      query.skip,
+      query.limit,
+    );
+    return buildPaginatedResponse(
+      reports.map((report) => this.toReportResponse(report)),
+      totalCount,
+      query.page,
+      query.limit,
+    );
+  }
+
   async findPublicProfile(userId: string): Promise<PublicProfileDto> {
     const user = await this.repository.findPublicProfile(userId);
 
@@ -357,5 +413,34 @@ export class CommunityService {
         avatarUrl: comment.user.profile?.avatarUrl ?? null,
       },
     };
+  }
+
+  private toReportResponse(report: ReportRecord): ReportResponseDto {
+    return {
+      id: report.id,
+      targetType: report.targetType as ReportTargetType,
+      targetId: report.targetId,
+      reasonCode: report.reasonCode as ReportReasonCode,
+      detail: report.detail,
+      status: report.status,
+      createdAt: report.createdAt,
+    };
+  }
+
+  private duplicateReportException(): AppException {
+    return new AppException({
+      code: ErrorCode.CONFLICT,
+      message: 'この対象への未対応の通報は既に登録されています',
+      statusCode: HttpStatus.CONFLICT,
+    });
+  }
+
+  private isUniqueConstraintError(error: unknown): boolean {
+    return (
+      typeof error === 'object' &&
+      error !== null &&
+      'code' in error &&
+      (error as { code?: unknown }).code === 'P2002'
+    );
   }
 }
