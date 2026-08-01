@@ -57,6 +57,18 @@ const commentSelect = {
 
 export type CommentRecord = Prisma.CommentGetPayload<{ select: typeof commentSelect }>;
 
+const reportSelect = {
+  id: true,
+  targetType: true,
+  targetId: true,
+  reasonCode: true,
+  detail: true,
+  status: true,
+  createdAt: true,
+} satisfies Prisma.ReportSelect;
+
+export type ReportRecord = Prisma.ReportGetPayload<{ select: typeof reportSelect }>;
+
 export interface ThreadOwnershipRecord {
   userId: string;
   deletedAt: Date | null;
@@ -249,6 +261,68 @@ export class CommunityRepository {
 
       return true;
     });
+  }
+
+  reportTargetExists(targetType: 'thread' | 'comment', targetId: string): Promise<boolean> {
+    if (targetType === 'thread') {
+      return this.prisma.thread
+        .findFirst({
+          where: { id: targetId, deletedAt: null, status: { not: 'deleted' } },
+          select: { id: true },
+        })
+        .then((thread) => thread !== null);
+    }
+
+    return this.prisma.comment
+      .findFirst({
+        where: {
+          id: targetId,
+          deletedAt: null,
+          thread: { deletedAt: null, status: { not: 'deleted' } },
+        },
+        select: { id: true },
+      })
+      .then((comment) => comment !== null);
+  }
+
+  unresolvedReportExists(
+    reporterUserId: string,
+    targetType: 'thread' | 'comment',
+    targetId: string,
+  ): Promise<boolean> {
+    return this.prisma.report
+      .findFirst({
+        where: {
+          reporterUserId,
+          targetType,
+          targetId,
+          status: { in: ['pending', 'in_review'] },
+        },
+        select: { id: true },
+      })
+      .then((report) => report !== null);
+  }
+
+  createReport(data: Prisma.ReportUncheckedCreateInput): Promise<ReportRecord> {
+    return this.prisma.report.create({ data, select: reportSelect });
+  }
+
+  findReportsByUser(
+    reporterUserId: string,
+    skip: number,
+    take: number,
+  ): Promise<[ReportRecord[], number]> {
+    const where: Prisma.ReportWhereInput = { reporterUserId };
+    return this.prisma.$transaction([
+      this.prisma.report.findMany({
+        where,
+        select: reportSelect,
+        orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+        skip,
+        take,
+      }),
+      this.prisma.report.count({ where }),
+    ]);
   }
 
   mountainExists(id: string): Promise<boolean> {
