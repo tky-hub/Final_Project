@@ -6,6 +6,8 @@ import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn() }) }));
+
 vi.mock('@/lib/auth-client', () => ({
   authClient: { useSession: vi.fn() },
 }));
@@ -18,6 +20,9 @@ vi.mock('@/lib/api/community', async (importOriginal) => {
       findThread: vi.fn(),
       findComments: vi.fn(),
       createComment: vi.fn(),
+      updateComment: vi.fn(),
+      removeComment: vi.fn(),
+      removeThread: vi.fn(),
       findPublicProfile: vi.fn(),
     },
   };
@@ -59,6 +64,16 @@ describe('CommunityDetailPage', () => {
       updatedAt: '2026-08-01T01:00:00.000Z',
       author: { userId: 'owner-id', nickname: '投稿者', avatarUrl: null },
     });
+    vi.mocked(communityApi.updateComment).mockResolvedValue({
+      id: 'comment-id',
+      threadId: 'thread-id',
+      content: '更新後',
+      createdAt: '2026-08-01T01:00:00.000Z',
+      updatedAt: '2026-08-02T01:00:00.000Z',
+      author: { userId: 'owner-id', nickname: '投稿者', avatarUrl: null },
+    });
+    vi.mocked(communityApi.removeComment).mockResolvedValue(undefined);
+    vi.mocked(communityApi.removeThread).mockResolvedValue(undefined);
   });
 
   it('本人に編集・削除を表示し、closedスレッドでは投稿を無効化する', async () => {
@@ -82,6 +97,42 @@ describe('CommunityDetailPage', () => {
 
     await waitFor(() =>
       expect(communityApi.createComment).toHaveBeenCalledWith('thread-id', '参考になりました'),
+    );
+    await waitFor(() => expect(communityApi.findThread).toHaveBeenCalledTimes(2));
+  });
+
+  it('本人のコメントを編集して再同期する', async () => {
+    const user = userEvent.setup();
+    vi.mocked(communityApi.findComments).mockResolvedValue({
+      items: [
+        {
+          id: 'comment-id',
+          threadId: 'thread-id',
+          content: '編集前',
+          createdAt: '2026-08-01T01:00:00.000Z',
+          updatedAt: '2026-08-01T01:00:00.000Z',
+          author: { userId: 'owner-id', nickname: '投稿者', avatarUrl: null },
+        },
+      ],
+      page: 1,
+      limit: 20,
+      totalCount: 1,
+      hasNext: false,
+    });
+    render(<CommunityDetailPage threadId="thread-id" />);
+    await screen.findByText('編集前');
+
+    await user.click(screen.getByRole('button', { name: 'コメントを編集' }));
+    const editor = screen.getByLabelText('コメント内容を編集');
+    await user.clear(editor);
+    await user.type(editor, '更新後');
+    await user.click(screen.getByRole('button', { name: '保存する' }));
+
+    await waitFor(() =>
+      expect(communityApi.updateComment).toHaveBeenCalledWith('comment-id', {
+        content: '更新後',
+        updatedAt: '2026-08-01T01:00:00.000Z',
+      }),
     );
     await waitFor(() => expect(communityApi.findThread).toHaveBeenCalledTimes(2));
   });

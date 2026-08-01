@@ -64,3 +64,18 @@ export interface ThreadFilters {
   page?: number;
   limit?: number;
 }
+
+export interface CreateThreadInput {
+  title: string;
+  description?: string | null;
+  mountainId?: string | null;
+}
+
+export interface UpdateThreadInput extends CreateThreadInput {
+  updatedAt: string;
+}
+
+export interface UpdateCommentInput {
+  content: string;
+  updatedAt: string;
+}

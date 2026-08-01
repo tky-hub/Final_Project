@@ -32,16 +32,14 @@ describe('communityApi', () => {
   it('統一エラーレスポンスをCommunityApiErrorへ変換する', async () => {
     vi.stubGlobal(
       'fetch',
-      vi
-        .fn()
-        .mockResolvedValue(
-          jsonResponse(
-            {
-              error: { code: 'THREAD_NOT_FOUND', message: 'スレッドが見つかりません', details: [] },
-            },
-            404,
-          ),
+      vi.fn().mockResolvedValue(
+        jsonResponse(
+          {
+            error: { code: 'THREAD_NOT_FOUND', message: 'スレッドが見つかりません', details: [] },
+          },
+          404,
         ),
+      ),
     );
 
     await expect(communityApi.findThread('missing')).rejects.toMatchObject<CommunityApiError>({
@@ -63,6 +61,23 @@ describe('communityApi', () => {
         method: 'POST',
         body: JSON.stringify({ content: '参考になりました' }),
       }),
+    );
+  });
+
+  it('楽観的ロック情報を付けてスレッドを更新する', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(jsonResponse({ id: 'thread-id' }));
+    vi.stubGlobal('fetch', fetchMock);
+
+    await communityApi.updateThread('thread-id', {
+      title: '更新後',
+      description: null,
+      mountainId: null,
+      updatedAt: '2026-08-02T00:00:00.000Z',
+    });
+
+    expect(fetchMock).toHaveBeenCalledWith(
+      expect.stringContaining('/api/community/threads/thread-id'),
+      expect.objectContaining({ method: 'PATCH' }),
     );
   });
 });
