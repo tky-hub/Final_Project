@@ -3,9 +3,10 @@ import { LocationNormalizeModule } from '../../../ai/location-normalize/location
 import { LocationResolveController } from './location-resolve.controller';
 import { LocationResolveService } from './location-resolve.service';
 import { GoogleMapsClient } from './geocoding/google-maps.client';
+import { AuthModule } from '../../../auth/auth.module';
 
 @Module({
-  imports: [LocationNormalizeModule],
+  imports: [AuthModule, LocationNormalizeModule],
   controllers: [LocationResolveController],
   providers: [LocationResolveService, GoogleMapsClient],
 })

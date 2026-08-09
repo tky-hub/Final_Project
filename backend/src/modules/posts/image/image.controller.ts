@@ -6,11 +6,13 @@ import {
   UploadedFile,
   UseInterceptors,
   BadRequestException,
+  UseGuards,
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { ApiConsumes, ApiBody } from '@nestjs/swagger';
 import { ImageService } from './image.service';
 import { UploadImageResponseDto } from './dto/upload-image-response.dto';
+import { BetterAuthGuard } from '../../../auth/better-auth.guard';
 
 /**
  * POST /api/posts/:postId/image
@@ -25,6 +27,7 @@ export class ImageController {
   constructor(private readonly imageService: ImageService) {}
 
   @Post(':postId/image')
+  @UseGuards(BetterAuthGuard)
   @ApiConsumes('multipart/form-data')
   @ApiBody({
     description: '投稿写真のアップロード',

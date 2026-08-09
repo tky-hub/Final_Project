@@ -115,7 +115,10 @@ describe('PostsService', () => {
         deletedAt: null,
       });
 
-      await expect(service.remove('post-1', 'other-user')).rejects.toThrow(AppException);
+      await expect(service.remove('post-1', 'other-user')).rejects.toMatchObject({
+        code: 'FORBIDDEN',
+        status: 403,
+      });
     });
 
     it('投稿が存在しない場合、404を投げる', async () => {
