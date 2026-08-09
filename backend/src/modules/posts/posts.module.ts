@@ -5,6 +5,7 @@ import { ImageModule } from './image/image.module';
 import { PostsController } from './posts.controller';
 import { PostsService } from './posts.service';
 import { PrismaModule } from '../../prisma/prisma.module';
+import { AuthModule } from '../../auth/auth.module';
 
 /**
  * postsドメインの親モジュール。
@@ -13,7 +14,7 @@ import { PrismaModule } from '../../prisma/prisma.module';
  * #77（画像アップロード）対応：ImageModuleを追加。
  */
 @Module({
-  imports: [LocationResolveModule, MapPinsModule, ImageModule, PrismaModule],
+  imports: [AuthModule, LocationResolveModule, MapPinsModule, ImageModule, PrismaModule],
   controllers: [PostsController],
   providers: [PostsService],
 })

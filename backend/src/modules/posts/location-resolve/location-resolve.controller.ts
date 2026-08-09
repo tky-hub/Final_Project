@@ -1,7 +1,8 @@
-import { Body, Controller, Post } from '@nestjs/common';
+import { Body, Controller, Post, UseGuards } from '@nestjs/common';
 import { LocationResolveService } from './location-resolve.service';
 import { ResolveLocationDto } from './dto/resolve-location.dto';
 import { LocationCandidateDto } from './dto/location-candidate.dto';
+import { BetterAuthGuard } from '../../../auth/better-auth.guard';
 
 /**
  * POST /api/posts/location/resolve
@@ -14,6 +15,7 @@ export class LocationResolveController {
   constructor(private readonly locationResolveService: LocationResolveService) {}
 
   @Post('resolve')
+  @UseGuards(BetterAuthGuard)
   async resolve(@Body() dto: ResolveLocationDto): Promise<{ candidates: LocationCandidateDto[] }> {
     const candidates = await this.locationResolveService.resolve(dto.prefecture, dto.placeName);
     return { candidates };

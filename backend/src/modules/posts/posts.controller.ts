@@ -9,6 +9,7 @@ import {
   ParseUUIDPipe,
   Post,
   Query,
+  UseGuards,
 } from '@nestjs/common';
 import { PostsService } from './posts.service';
 import { CreatePostDto } from './dto/create-post.dto';
@@ -16,7 +17,8 @@ import { PostResponseDto } from './dto/post-response.dto';
 import { FindPostsQueryDto } from './dto/find-posts-query.dto';
 import { PostSummaryDto } from './dto/post-summary.dto';
 import { PaginatedResponse } from '../../common/dto/paginated-response.dto';
-import { CurrentUser } from '../../common/decorators/current-user.decorator';
+import { BetterAuthGuard } from '../../auth/better-auth.guard';
+import { CurrentUserId } from '../../auth/current-user-id.decorator';
 
 @Controller('posts')
 export class PostsController {
@@ -25,13 +27,12 @@ export class PostsController {
   /**
    * POST /api/posts
    * location/resolve(#75)で確定した座標・聖地IDを保存する。
-   * 【認証について】②のBetter Auth実装が未完了のため、@CurrentUser()は
-   * 暫定的にダミーユーザーIDを返す(common/decorators/current-user.decorator.ts参照)。
    */
   @Post()
+  @UseGuards(BetterAuthGuard)
   @HttpCode(HttpStatus.CREATED)
   async create(
-    @CurrentUser() userId: string,
+    @CurrentUserId() userId: string,
     @Body() dto: CreatePostDto,
   ): Promise<PostResponseDto> {
     return this.postsService.create(userId, dto);
@@ -63,10 +64,11 @@ export class PostsController {
    * ソフトデリート方式のため、実際にはdeletedAtを更新するだけ（posts.service.ts参照）。
    */
   @Delete(':id')
+  @UseGuards(BetterAuthGuard)
   @HttpCode(HttpStatus.NO_CONTENT)
   async remove(
     @Param('id', ParseUUIDPipe) postId: string,
-    @CurrentUser() userId: string,
+    @CurrentUserId() userId: string,
   ): Promise<void> {
     return this.postsService.remove(postId, userId);
   }
