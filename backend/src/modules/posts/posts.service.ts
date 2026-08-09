@@ -11,11 +11,7 @@ import { PaginatedResponse, buildPaginatedResponse } from '../../common/dto/pagi
 export class PostsService {
   constructor(private readonly prisma: PrismaService) {}
 
-  /**
-   * 投稿を作成する。
-   * 【設計メモ】バッジ付与ロジックは①担当(バッジ図鑑バックエンド)の実装範囲のため、
-   * ここでは判定を行わず badgeAcquired は常に false を返す。
-   */
+  /** 投稿を作成する。 */
   async create(userId: string, dto: CreatePostDto): Promise<PostResponseDto> {
     // site_idが実在する聖地かを確認する
     const site = await this.prisma.sacredSite.findUnique({
@@ -39,7 +35,6 @@ export class PostsService {
     return {
       postId: post.id,
       siteId: post.siteId,
-      badgeAcquired: false,
     };
   }
 

@@ -1,7 +1,6 @@
 // frontend/app/page.tsx
 'use client';
 
-import { Announcements } from '@/features/home/Announcements';
 import { CategoryFilter } from '@/features/home/CategoryFilter';
 import { HomeFilterProvider } from '@/features/home/HomeFilterProvider';
 import { MainMap } from '@/features/home/MainMap';
@@ -19,7 +18,6 @@ export default function HomePage() {
   return (
     <HomeFilterProvider>
       <div className="flex flex-col gap-4 px-4 pt-4 pb-8">
-        <Announcements />
         <SearchBar />
         <CategoryFilter />
         <SearchStatusMessage />

@@ -42,11 +42,11 @@ describe('communityApi', () => {
       ),
     );
 
-    await expect(communityApi.findThread('missing')).rejects.toMatchObject<CommunityApiError>({
+    await expect(communityApi.findThread('missing')).rejects.toMatchObject({
       status: 404,
       code: 'THREAD_NOT_FOUND',
       message: 'スレッドが見つかりません',
-    });
+    } satisfies Partial<CommunityApiError>);
   });
 
   it('コメント本文をJSONで送信する', async () => {

@@ -18,7 +18,7 @@
 
 ### Solution
 
-- **どうやって解決する？**：アニメ聖地情報と登山・安全情報（標高、コースタイム、装備品、天気、災害・通行止め情報）を一体化して提供し、あわせて写真を地図にマッピングして共有できる、聖地巡礼特化のコミュニティ機能を持たせる。あわせて、現地に行けない人向けに環境音による疑似体験コンテンツを提供する
+- **どうやって解決する？**：MVPでは、アニメ聖地情報と山の基本情報・構造化装備品情報を一体化して提供し、写真の座標マッピング、登山・聖地巡礼の記録、自然文による山推薦、コミュニティを提供する。天気・災害・通行止め情報、完全オフライン対応、紹介文・装備品のAI処理、環境音は将来拡張とする
 - **実現できたら実際に解決できる？**：xxxx（要検証・未確定）
 - **優位性は？**：聖地巡礼特化のサービスと登山情報サービスが分断されている中、両者を一画面で提供できる点、および聖地巡礼に特化した「仲間を作りやすいコミュニティ機能」
 - **デメリットや副作用はある？**：xxxx（要検討。例：情報の正確性担保、ユーザー投稿情報の信頼性など）
@@ -29,9 +29,9 @@
 
 | 担当 | 役割 |
 | --- | --- |
-| ① | リーダー、フロントエンド全般、バッジ図鑑（フロント・バックエンド）、お気に入り機能（`favorite_mountains`） |
+| ① | リーダー、フロントエンド全般、お気に入り機能（`favorite_mountains`） |
 | ② | コミュニティ機能・ユーザー認証（フルスタック）。`threads`／`comments`の実装、マイページのプロフィール編集含む |
-| ③ | 山・聖地巡礼情報＋DB（フルスタック）。DB設計全体の管理、天気APIとのキャッシュ連携 |
+| ③ | 山・聖地巡礼情報＋DB（フルスタック）。DB設計全体と山・聖地運営管理機能を担当。天気APIとの連携は将来拡張 |
 | ④ | マッピング機能（マップ・投稿連携）＋AIバックエンド |
 
 > Seedデータの地域分担：②＝関東以北／③＝中部・関西／①＝九州（選定基準は④が提案）。件数は**15〜20件**を目安とする。
@@ -42,22 +42,22 @@
 - **バックエンド**：NestJS
 - **DB**：PostgreSQL（19テーブル構成。Better Auth管理の`user`/`session`/`account`/`verification`を含む）
 - **ORM**：Prisma
-- **キャッシュ**：Redis（天気情報を`weather:{mountain_id}`で1時間TTLキャッシュ）
+- **キャッシュ**：必要に応じたサーバー側キャッシュ。天気キャッシュと完全オフライン対応は将来拡張
 - **認証**：Better Auth（`/api/auth/sign-up`・`sign-in`・`sign-out`・`session`に統一確定）
-- **決済**：Stripe（`subscriptions`テーブルで契約状態を管理。カード情報等の機微情報はDBに保持しない）
+- **決済**：MVPでは全ログインユーザーを無料として扱い、Stripe実決済は行わない。`subscriptions`は将来導入用の基盤として保持する
 - **画像保存**：クラウドオブジェクトストレージ想定（DBにはURLとメタデータのみ保持）
-- **主な外部連携**：Annict API（作品情報）、mountix API（山岳データ）、Google Maps Platform（地図・ジオコーディング）、気象庁データ系（天気予報・公式JSON採用確定、OpenWeatherMap等は不採用）
-- **AI**：開発初期はGPT-5-nano、精度検証を経てClaude Haikuへの移行を検討（AI設計書参照）
+- **主な外部連携**：Annict API（作品情報）、mountix API（山岳データ）、Google Maps Platform（地図・ジオコーディング）。気象庁等の天気・災害情報連携は将来拡張
+- **AI**：MVPは座標マッピングの入力正規化と自然文山推薦に使用する。紹介文生成、装備品整形、一般お知らせの整文は将来拡張
 - **デプロイ**：Vercel / Render / Railway 等を想定
 - **エラーレスポンス形式・エンドポイント命名規則**：全担当で統一確定（下記参照）
 
 ### 全担当共通で確定した規約
 
 - エラーレスポンス形式：`{ "error": { "code", "message", "details" } }`
-- アカウント種別カラム名：`role`（将来の管理者機能実装時に追加。現時点では`user`テーブルに持たせない）
+- アカウント種別カラム名：`role`。MVPでは`user`／`admin`の2値とし、山・聖地運営管理画面の認可に使用する
 - 決済情報：`subscriptions`テーブルに一本化
 - エンドポイント命名：`/api/*`プレフィックスに統一（聖地情報は`/api/sacred-places`、コミュニティは`/api/community/*`）
-- 管理者画面：全担当共通でMVP対象外・将来拡張
+- 管理者画面：山・聖地の専用運営管理画面はMVP。ユーザー・コミュニティ・通報管理と監査ログは将来拡張
 
 ## アーキテクチャ概要
 
@@ -79,7 +79,7 @@ flowchart TB
         SacredPlaces["sacred-places（③）"]
         Posts["posts（③）"]
         Threads["threads（②）"]
-        Badges["badges / favorites（①）"]
+        Favorites["favorites（①）"]
         Announcements["announcements"]
         Subscriptions["subscriptions"]
         AIModule["ai（④：LLM連携）"]
@@ -88,17 +88,17 @@ flowchart TB
 
     subgraph Data["データストア"]
         PG[("PostgreSQL")]
-        Redis[("Redis（天気キャッシュ 等）")]
+        Redis[("Redis（将来の天気キャッシュ等）")]
         ObjectStorage[("オブジェクトストレージ（画像）")]
     end
 
     subgraph External["外部サービス"]
         BetterAuth["Better Auth（DB内認証テーブル）"]
-        Stripe["Stripe（決済）"]
+        Stripe["Stripe（将来の実決済）"]
         Annict["Annict API"]
         Mountix["mountix API"]
         GoogleMaps["Google Maps Platform"]
-        JMA["気象庁データ系"]
+        JMA["気象庁データ系（将来）"]
         LLM["GPT-5-nano → Claude Haiku（将来）"]
     end
 
@@ -108,7 +108,7 @@ flowchart TB
     API --> SacredPlaces
     API --> Posts
     API --> Threads
-    API --> Badges
+    API --> Favorites
     API --> Announcements
     API --> Subscriptions
     API --> AIModule
@@ -120,26 +120,26 @@ flowchart TB
     Posts --> PG
     Posts --> ObjectStorage
     Threads --> PG
-    Badges --> PG
+    Favorites --> PG
     Announcements --> PG
     Subscriptions --> PG
-    Subscriptions --> Stripe
+    Subscriptions -. 将来 .-> Stripe
 
-    SacredPlaces --> Redis
+    SacredPlaces -. 将来 .-> Redis
     SacredPlaces --> Mountix
-    SacredPlaces --> JMA
+    SacredPlaces -. 将来 .-> JMA
     SacredPlaces --> Annict
 
     AIModule --> LLM
-    AIModule -->|紹介文/持ち物リスト/お知らせ下書き| SacredPlaces
+    AIModule -->|座標入力正規化・自然文山推薦| SacredPlaces
     Posts -->|座標マッピング依頼| AIModule
     AIModule --> GoogleMaps
 ```
 
 **補足**：
-- `AIModule`（④担当）は、③担当の`sacred-places`/`posts`ドメインに対して、AI生成結果（紹介文・持ち物リスト・お知らせ下書き・座標）を内部APIで受け渡す（③のAPI設計書3-5参照）
+- `AIModule`（④担当）のMVP用途は、写真投稿時の座標入力正規化と自然文による山推薦。紹介文・持ち物リスト・お知らせ下書きのAI処理は将来拡張
 - Better Authは外部サービスではなく、DB内に認証テーブル（`user`/`session`/`account`/`verification`）を自動生成するライブラリとして組み込む
-- Redisは天気キャッシュ（`weather:{mountain_id}`、TTL1時間）専用。オフライン対応はフロント側のローカルキャッシュで別途対応する（DB設計書6章参照）
+- Redisを使った天気キャッシュと、端末ローカル保存を含む完全オフライン対応は将来拡張。MVPは通信可能な環境を前提とする
 
 ## ディレクトリ構成
 
@@ -156,12 +156,11 @@ flowchart TB
 backend/
  ├── src/
  │   ├── modules/
- │   │   ├── sacred-places/    # 聖地・山・装備品・天気（③担当ドメイン）
- │   │   ├── posts/            # 思い出投稿・バッジ判定連携（③担当ドメイン）
+ │   │   ├── sacred-places/    # 聖地・山・構造化装備品（③担当ドメイン）
+ │   │   ├── posts/            # 思い出投稿（③担当ドメイン）
  │   │   ├── threads/          # コミュニティのスレッド・コメント（②担当実装、テーブル設計は③）
- │   │   ├── badges/           # バッジ図鑑（①担当実装）
  │   │   ├── favorites/        # お気に入り（①担当実装）
- │   │   ├── announcements/    # お知らせ
+ │   │   ├── announcements/    # シード／デプロイ管理の一般お知らせを読み取り表示
  │   │   └── subscriptions/    # 決済・契約状態
  │   ├── auth/                 # Better Auth連携
  │   ├── ai/                   # ④のAIサービスとの内部API連携
@@ -201,7 +200,7 @@ docker compose exec backend npx @better-auth/cli generate  # Better Auth関連�
 ### 環境変数（`.env`）の管理方針
 
 - `.env`はGit管理外（`.gitignore`に追加済み）とし、`.env.example`にキー名のみ記載したサンプルを用意する
-- Stripeは開発中は**テストAPIキー**を使用し、本番キーは絶対にリポジトリに含めない
+- MVPではStripeへ接続しない。将来導入時も本番キーは絶対にリポジトリへ含めない
 - Better Authの`BETTER_AUTH_SECRET`（32文字以上）・`BETTER_AUTH_URL`も`.env`で管理する
 - Redis・DB接続情報も`.env`で管理し、開発/本番で値を切り替える
 - ④担当分（Google Maps・Annict・GPT-5-nano・S3等）も同様に`.env`で管理
@@ -216,10 +215,10 @@ docker compose exec backend npx @better-auth/cli generate  # Better Auth関連�
 | フロントエンド | `docker compose up`でローカル起動（Next.js dev server） | Vercel（Preview / Staging環境） | Vercel（Production） |
 | バックエンド | `docker compose up`でローカル起動（NestJS） | Render/Railway等（Staging用インスタンス） | Render/Railway等（Production用インスタンス） |
 | DB | Docker Compose内のPostgreSQLコンテナ（使い捨て可） | ステージング専用のPostgreSQLインスタンス（本番と分離） | 本番用PostgreSQLインスタンス |
-| キャッシュ | Docker Compose内のRedisコンテナ | ステージング用Redisインスタンス | 本番用Redisインスタンス |
+| キャッシュ | MVP必須ではない | MVP必須ではない | MVP必須ではない。天気キャッシュ等の導入時に別途設計 |
 | 認証 | Better Auth（テスト用`BETTER_AUTH_SECRET`） | Better Auth（ステージング用シークレット） | Better Auth（本番用シークレット。Git管理外で厳重管理） |
-| 決済 | Stripeテストキー | Stripeテストキー | Stripe本番キー（開発中は使用しない） |
-| 外部API | 各API開発者向けキー（Annict/Google Maps/mountix/気象庁は無料枠） | 開発環境と同一キーを流用可（レート制限に注意） | 本番用に別キー発行を推奨（レート制限・利用規約の観点） |
+| 決済 | 未接続（無料プランのみ） | 未接続（無料プランのみ） | MVPでは未接続。Stripeは将来導入 |
+| 外部API | MVPで使うAnnict／Google Maps／mountix／LLMの開発用キー | ステージング専用キーを推奨 | 本番用に別キー発行を推奨。気象庁等の天気・災害連携は将来拡張 |
 | シードデータ | 15〜20件の聖地データ＋テスト用ユーザーを投入 | 本番相当のシードデータを投入して結合確認 | 実データ（シード＋実際の投稿） |
 | ログ出力 | 詳細ログ（デバッグ用） | 開発と本番の中間（要方針決定） | エラー中心・個人情報を含まないログのみ（CONTRIBUTING⑧参照） |
 | デプロイトリガー | 手動（各自のローカル） | `main`ブランチへのマージ、または専用stagingブランチ（**要チーム確認**） | タグ付けリリース or 手動承認（**要チーム確認**） |
@@ -229,7 +228,7 @@ docker compose exec backend npx @better-auth/cli generate  # Better Auth関連�
 - ステージング環境のURL・ドメイン
 - 本番環境のドメイン取得・SSL証明書の手配
 - ステージング/本番でのDBマイグレーション実行タイミングと手順（`prisma migrate deploy`をCI経由で実行するか等）
-- 本番用の外部APIキー・Stripe本番キーの発行タイミングと管理者
+- 本番用の外部APIキーの発行タイミングと管理者。Stripe本番キーは将来導入時に検討
 - ログ・エラーモニタリングツールの選定（Sentry等の導入有無）
 
 > 上記は要件定義書・CONTRIBUTING・PRDの確定情報から組み立てた叩き台。実際のホスティング契約・ドメイン取得等が決まり次第、具体的な値に更新する。
@@ -238,21 +237,22 @@ docker compose exec backend npx @better-auth/cli generate  # Better Auth関連�
 
 ### 企画・要件
 
-- [PRD](./docs/PRD.md)：プロジェクト概要・背景・目的・対象ユーザー（ペルソナ3案・2案に絞り込み予定）・スコープ・技術要件・マイルストーンを記載
-- [要件定義書](./docs/要件定義書.md)：目的・ターゲット・機能要件（**FR-001〜FR-011**）・非機能要件・画面一覧・データ要件・外部API/決済/インフラ検討メモまで記載（**v0.8・確定版**）
-- [確認事項まとめ](./docs/確認事項まとめ.md)：未確定・要相談事項を優先度別に一覧化したドキュメント（最新版）
+- [PRD](./docs/docs-prd.md)：プロジェクト概要・背景・目的・対象ユーザー・MVPスコープを記載
+- [要件定義書](./docs/requirements.md)：目的・機能要件・画面一覧・データ要件・MVP／将来拡張の区分を記載
 
 参考：[要件と仕様の違い](https://korogaruomochi.com/the-difference-and-importance-of-requirements-and-specifications/)
 
 ### 設計
 
-- [DB 設計](./docs/DB設計.md)：**確定版**。全19テーブル（Better Auth管理4テーブル含む）。データの基本単位は「聖地（`site_id`）」、バッジは1聖地＝1バッジ（`site_id`基準）、お気に入りは山単位（`favorite_mountains`）、環境音再生用に`ambient_sounds`を新設
-- [API 設計](./docs/API設計.md)：**確定版（v0.9）**。④担当領域（認証・聖地情報参照・マッピング・お知らせ・バッジ参照・会員プラン参照・コミュニティ参照）まで整理済み。④担当分の実装Issueは`#68`〜`#82`で起票済み
-- [API設計書（山・聖地情報担当）](./docs/API設計書_山聖地情報担当.md)：③担当作成。聖地・山情報のCRUD、天気キャッシュ連携（Redis）、AI連携インターフェース（④からの紹介文・持ち物リスト・お知らせ下書きの受け取り）を定義。画面・ボタン単位のAPI対応表あり
-- [AI 設計](./docs/AI設計書.md)：**確定版（v0.9）**。AIの用途を①座標マッピング＋山・聖地の説明文表示、②お知らせ・ニュース表示、③装備品情報の整形表示の3つに整理・確定。生成方式（事前生成＋人手レビュー）・情報源（RAG方式）・対象件数・実装モデル（GPT-5-nano→Claude Haiku移行）まで確定済み
-- [マイページ基本設計書](./docs/マイページ基本設計書.md)：②担当作成。認証・公開プロフィール・登録情報・スレッド履歴・退会機能のマイページ機能を確定
-- [コミュニティページ基本設計書](./docs/コミュニティページ基本設計書.md)：②担当作成。「発言小町」方式の自由スレッド掲示板、通報機能、管理者機能（将来拡張）を確定
-- [開発ドキュメント（CONTRIBUTING）](./docs/CONTRIBUTING.md)：Git運用・ブランチ命名・コミット規約・GitHub Projects運用・Issueテンプレート・環境構築・コーディング規約・テストルール・Definition of Doneを規定
+- [DB設計](./docs/docs-db-design.md)：データの基本単位、認証、山・聖地、投稿、コミュニティ、管理者ロールを定義
+- [API設計](./docs/api-design.md)：認証、聖地参照、マッピング、一般お知らせ、コミュニティ、山・聖地管理APIを定義
+- [API設計書（山・聖地情報担当）](./docs/docs-api-design-mountains.md)：山・聖地・装備品・管理APIの詳細を定義
+- [AI設計](./docs/ai-design.md)：MVPの座標入力正規化と自然文山推薦、将来拡張のAI処理を整理
+- [マイページ基本設計書](./docs/BasicDesign_MyPage.md)：認証・公開プロフィール・登録情報・退会機能等を定義
+- [記録ページ基本設計書](./docs/BasicDesign_Memories.md)：登山・聖地巡礼の記録ページを定義
+- [コミュニティページ基本設計書](./docs/BasicDesign_CommunityPage.md)：自由スレッド掲示板と通報機能を定義
+- [山・聖地運営管理画面基本設計書](./docs/BasicDesign_AdminMountains.md)：MVPの管理画面・権限・APIを定義
+- [開発ドキュメント](./docs/docs-contributing.md)：Git運用・環境構築・テストルールを規定
 
 ### テスト
 
@@ -284,18 +284,18 @@ Git運用・ブランチ命名・コミット規約・PRルール・Issueテン�
 ---
 
 
-### その他の未確定事項
+### その他の確定方針・未確定事項
 
-- **FR-007（コミュニティ機能）の無料/有料区分**：要件定義書2章では「本表とFR-007の間で未整理」と指摘済みだが、②のコミュニティページ基本設計書の権限設計（7章）を見ても無料/有料の区分は存在せず、ログイン済みなら誰でも同じ操作ができる設計になっている。プラン別の機能制限を実装するのか、それとも「有料（段階あり）」という記載自体を見直すのか要判断
-- MVPとしてどの機能まで初期リリースに含めるか：フォロー・いいね・通知機能、山小屋情報、仲間募集・マッチング機能、管理者機能の詳細実装はMVP対象外・将来拡張として確定済み。上記以外のFR-001〜FR-007・FR-009〜FR-011・お気に入り・環境音再生はMVPスコープに含める前提で各設計書が進んでいる
+- 写真マッピング（FR-005）とコミュニティ（FR-007）はMVPではログインユーザーへ無料開放する。Stripe実決済とプラン別制御は将来拡張
+- MVPとして、山・聖地管理画面は実装する。ユーザー・コミュニティ・通報の管理画面、フォロー、いいね、通知、山小屋、仲間募集・マッチングは将来拡張
 - Instagram/Facebook Graph API（SNS連携）：初期リリースはスコープ外、将来拡張として保留
 - 位置情報の公開範囲（表示側の粒度）：座標の取得方式・EXIF自動削除・候補地複数時のユーザー選択・同意取得は確定済み。他ユーザーへの公開粒度のみ未検討
 - 通報以外のブロック機能の要否：通報機能はシンプルなユーザー通報→運営確認フローで確定済み
 - コミュニティ投稿（`sacred_sites`新規追加）の重複チェックロジック：同じ聖地が複数回登録されないようにする方法が未定（③API設計書6章）
 - AI連携インターフェース（④↔③間）の認証方式：サービス間トークン・APIキー等、方式未確定
-- 持ち物リスト・お知らせ下書きをDBに永続化するか、都度AI生成してキャッシュのみにするか：DB永続化の方針で統一する案が出ているが最終確定は未（要件定義書11章・③API設計書6章参照）
-- `mountains.jma_area_code`（気象庁地域コード）の各山への収集作業：着手が必要
+- 一般お知らせはMVPではシードまたはデプロイ管理データを読み取り表示する。随時編集とAI下書きは将来拡張
+- `mountains.jma_area_code`（気象庁地域コード）は将来の天気連携候補であり、MVPでは収集不要
 - カテゴリの自動タグ付け：ユーザー投稿時のカテゴリを本人が選択するかAIが自動判定するかは④とのすり合わせが必要（③DB設計書3-6参照）
-- 環境音（`ambient_sounds`）の素材準備：音源素材・シーン判定ロジックを誰がどう用意するか未定
-- `subscriptions`（Stripe連携）の実装担当：①②③④のいずれに含めるか未定
+- 環境音（`ambient_sounds`）の素材準備・シーン判定・配信は将来拡張
+- `subscriptions`は無料プラン参照基盤のみ維持し、Stripe連携の担当は将来導入時に決定する
 - 開発スケジュール・マイルストーン：7/15以降 設計、7/19以降 実装前半、7/26以降 実装後半＋単体テスト、8/2以降 結合・テスト・調整（PRD10章参照）。8月第2週前後を目安に早期結合確認

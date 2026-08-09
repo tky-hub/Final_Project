@@ -1,6 +1,6 @@
 # DB設計書（めぐり結び）
 
-**作成日**：2026-07-15／更新：2026-07-15（山・聖地の分離、Better Auth移行）／更新：2026-07-16（バッジ・投稿をsite_id基準に統一、環境音テーブル追加、審査フロー撤廃）／更新：2026-07-17（Annict/mountix連携カラム追加、天気API候補比較反映）／更新：2026-07-18（②とのすり合わせ反映：エンドポイント名・role統一・エラー形式・地域分担）／更新：2026-07-19（threads/comments新設・threads.mountain_id追加、subscriptions統合）／確認：2026-07-20（④要件定義書v0.7と照合。`posts.caption`は投稿者本人のキャプションとして維持済みであることを確認。修正不要）
+**作成日**：2026-07-15／更新：2026-07-15（山・聖地の分離、Better Auth移行）／更新：2026-07-16（投稿をsite_id基準に統一、環境音テーブル追加、審査フロー撤廃）／更新：2026-07-17（Annict/mountix連携カラム追加、天気API候補比較反映）／更新：2026-07-18（②とのすり合わせ反映：エンドポイント名・role統一・エラー形式・地域分担）／更新：2026-07-19（threads/comments新設・threads.mountain_id追加、subscriptions統合）／確認：2026-07-20（④要件定義書v0.7と照合）／更新：2026-08-05（Stripe実決済を将来拡張へ変更）／更新：2026-08-06（天気・災害情報と完全オフライン対応を将来拡張へ変更）／更新：2026-08-08（紹介文・装備品AI処理と環境音を将来拡張へ変更）／更新：2026-08-08（山・聖地管理画面用の管理者権限をMVPへ追加）／更新：2026-08-08（一般お知らせをシード／デプロイ管理の読み取り専用へ変更）／更新：2026-08-08（AI推薦用の構造化属性・特徴タグをMVPへ追加）
 
 作成目的：①②④担当とのすり合わせを経て確定した、チーム全体のDB設計書。1ヶ月という開発期間を踏まえ、MVPスコープを絞り込んだ最終版。
 
@@ -8,7 +8,7 @@
 
 ## 1. 概要
 
-めぐり結びのMVPは、以下の20テーブル（Better Auth管理の`user`・`session`・`account`・`verification`の4テーブルを含む）で構成する。当初検討していた`routes`（AIルート生成）・`follows`（フォロー）・`notifications`（通知）・`payments`（決済履歴）・`post_photos`・`badge_conditions`・`ai_generation_logs`は、PRDの必須機能に含まれない、または1ヶ月の開発期間に見合わないと判断し、MVPスコープから外した（9節に理由をまとめる）。**`announcements`（お知らせ）は簡素化した形で採用している。**
+現在のスキーマは、Better Auth管理テーブルと将来拡張用の先行基盤を含む以下のテーブルで構成する。`ambient_sounds`は既存モデルを残すが、MVPではデータ投入・API・画面利用を行わない。`announcements`は簡素化した一般運営告知としてMVPに残す。
 
 ---
 
@@ -18,20 +18,20 @@
 |---|---|---|
 | `user`・`session`・`account`・`verification` | Better Auth管理（`user`のみ拡張可） | 認証・ユーザー基本情報（Better Auth連携。詳細は3-1参照） |
 | `user_profiles` | マスタ寄り（②担当） | 公開プロフィール情報（`nickname`・`avatar_url`・`bio`。3-1-1参照） |
-| `subscriptions` | マスタ寄り | Stripeサブスクの契約状態 |
+| `subscriptions` | マスタ寄り | 将来のStripe導入に備えた会員プラン・契約状態 |
 | `mountains` | マスタ | 山の物理情報（**ユーザーには見せない内部的なグルーピング単位**。3-3参照） |
+| `mountain_search_attributes` | マスタ（山と1対1） | AI推薦用の所要時間、日帰り可否、公共交通アクセス等の構造化属性 |
+| `mountain_tags` | 中間テーブル | AI推薦用の紅葉、展望等の複数選択可能な特徴タグ |
 | `sacred_sites` | マスタ（ユーザー投稿による拡張あり） | 物語を持つ個別の聖地スポット（ユーザーが直接触れる基本単位） |
 | `equipment` | マスタ | 装備品の種類 |
 | `categories` | マスタ | カテゴリ（**固定リストではなく運用しながら増減できるデータ**。3-6参照） |
 | `mountain_equipment` | 中間テーブル | 山ごとの推奨装備とそのレベル |
-| `announcements` | マスタ寄り（運営が随時更新） | 簡単なお知らせ・現在の主要情報の掲示 |
+| `announcements` | マスタ寄り（MVPはシード／デプロイ管理・読み取り専用） | メンテナンス、イベント、サービス案内等の一般的な運営告知。危険情報はMVP対象外 |
 | `posts` | トランザクション | ユーザーの思い出投稿（聖地単位。ソフトデリート対応） |
-| `ambient_sounds` | マスタ（新規） | 聖地情報詳細ページで再生する環境音 |
+| `ambient_sounds` | 将来拡張用マスタ | 環境音の先行データ構造。MVPではデータ投入・API・画面利用を行わない |
 | `threads` | トランザクション（マスタ寄り） | コミュニティのスレッド（発言小町方式・部屋分けなし） |
 | `comments` | トランザクション | スレッドへのコメント（②担当。旧・投稿へのコメントから置き換え） |
 | `reports` | トランザクション（②担当） | スレッド・コメントへの通報（FR-007の通報機能） |
-| `badges` | マスタ | バッジの種類（**聖地単位＝1聖地1バッジ**。3-11参照） |
-| `user_badges` | トランザクション（中間テーブル） | ユーザーごとのバッジ獲得記録 |
 | `favorite_mountains` | トランザクション | ユーザーがお気に入り登録した山 |
 
 ---
@@ -44,7 +44,7 @@
 
 | テーブル名 | 管理 | 概要 |
 |---|---|---|
-| `user` | Better Auth（拡張可） | 基本情報（id・email・name等）。**②との照合により、`bio`・`image`（アバター）は`user_profiles`側に分離して持たせる方式に統一した。管理者機能は将来拡張のため、`role`は現時点では持たせない** |
+| `user` | Better Auth（拡張可） | 基本情報（id・email・name・role等）。`bio`・`image`（アバター）は`user_profiles`側に分離する。MVPの山・聖地管理画面の認可に`role`を使用する |
 | `session` | Better Auth自動生成 | ログインセッション情報 |
 | `account` | Better Auth自動生成 | 認証情報（**パスワードは`user`ではなく`account`に保存される**。OAuth連携時の情報もここ） |
 | `verification` | Better Auth自動生成 | メール確認等のトークン管理 |
@@ -60,10 +60,11 @@
 | emailVerified | BOOLEAN | NOT NULL | | Better Auth標準 |
 | status | VARCHAR | NOT NULL | | **【新規・②の退会機能に伴い追加】**アカウント状態（`active`／`withdrawn`）。デフォルトは`active`。退会時は`withdrawn`に更新する論理削除方式とし、レコード自体は削除しない |
 | createdAt / updatedAt | TIMESTAMP | NOT NULL | | Better Auth標準 |
+| role | VARCHAR | NOT NULL | | 権限種別。既定値`user`。MVPは`user`／`admin`の2値。山・聖地管理APIの認可に使用 |
 
-**【②との照合結果・確定】**：`bio`（自己紹介）・`image`（アバター画像）は、`user`テーブルには持たせず、**`user_profiles`テーブル側で管理する**方式に統一した。`role`（管理者判定）も、管理者機能自体が将来拡張のため、現時点では`user`に持たせない。将来、管理者機能を実装する段階で改めて追加を検討する。
+**【MVP方針・2026-08-08】**：`bio`（自己紹介）・`image`（アバター画像）は、`user`テーブルには持たせず、**`user_profiles`テーブル側で管理する**。一方、山・聖地の専用管理画面をMVPで提供するため、`user.role`を追加し、`admin`のみ管理画面と管理APIへアクセスできるようにする。
 
-**【退会機能に伴う運用ルール・確定】**：退会時は`user.status`を`withdrawn`に更新するのみとし、`user`レコード自体・`posts`・`user_badges`・`favorite_mountains`・`threads`・`comments`は**削除しない**。表示時（投稿一覧・バッジ図鑑・コミュニティのスレッド等）は、`status`が`withdrawn`のユーザーの投稿者名を「退会済みユーザー」に差し替えて表示する。これにより、退会者が出ても聖地詳細ページの「みんなの投稿」やコミュニティの賑わいが欠けることを防ぐ。
+**【退会機能に伴う運用ルール・確定】**：退会時は`user.status`を`withdrawn`に更新するのみとし、`user`レコード自体・`posts`・`favorite_mountains`・`threads`・`comments`は**削除しない**。表示時（投稿一覧・コミュニティのスレッド等）は、`status`が`withdrawn`のユーザーの投稿者名を「退会済みユーザー」に差し替えて表示する。これにより、退会者が出ても聖地詳細ページの「みんなの投稿」やコミュニティの賑わいが欠けることを防ぐ。
 
 ### 3-1-1. `user_profiles`（公開プロフィール：新設）
 
@@ -84,6 +85,8 @@
 
 **【確定】②担当との統合版**：③（`stripe_subscription_id`・`plan`等）と②（`payment_customer_id`・`payment_method_summary`）、それぞれにあった有用なカラムを統合した。プラン名のカラムは`plan`に統一する（②案の`plan_name`は不採用）。
 
+**MVP運用方針（2026-08-05）**：本テーブルは将来のStripe導入後すぐに有料区分を利用できるよう先行して維持する。MVPではStripe API・Webhook・課金・解約処理とは接続せず、`subscriptions`レコードが存在しないユーザーを無料プランとして扱う。Stripe固有のID・決済方法・契約状態は将来の有料契約作成時に登録する。
+
 | カラム名 | 型 | NULL | PK/FK | 説明 |
 |---|---|---|---|---|
 | id | UUID / BIGINT | NOT NULL | PK | 主キー |
@@ -100,7 +103,7 @@
 
 ### 3-3. `mountains`（山マスタ）
 
-**【確定】ユーザーには見せない、内部的なグルーピング単位**：UI設計書（Home・モーダル・聖地情報詳細ページ）は、地図のピン・検索・表示すべて「聖地（`sacred_sites`）」単位で設計されており、「山」という単位はユーザー向け画面には登場しない。`mountains`は、**装備品（`mountain_equipment`）・天気キャッシュ・お知らせ（`announcements`）を、複数の聖地にまたがって共有・管理するための内部的なグルーピング**として位置づける。
+**【更新・2026-08-06】基本は内部グルーピング単位**：地図のピン、投稿、詳細表示は「聖地（`sacred_sites`）」単位とする。`mountains`は装備品（`mountain_equipment`）・お知らせ（`announcements`）を複数の聖地にまたがって共有する単位であり、AI自然文推薦では山名を候補としてユーザーに表示できる。天気キャッシュは将来拡張とする。
 
 | カラム名 | 型 | NULL | PK/FK | 説明 |
 |---|---|---|---|---|
@@ -113,11 +116,38 @@
 | recommended_season | VARCHAR | NULL可 | | 推奨シーズン |
 | latitude | DECIMAL | NOT NULL | | 代表地点（登山口等）の緯度 |
 | longitude | DECIMAL | NOT NULL | | 代表地点（登山口等）の経度 |
-| jma_area_code | VARCHAR | NULL可 | | **【候補・要確認】気象庁の天気予報API利用時に使う地域コード**。緯度経度から自動変換はできないため、山ごとに事前調査して登録する想定（気象庁データを天気予報API候補とする場合のみ必要） |
-| equipment_summary | TEXT | NULL可 | | 【確定・2026-07-23追加】AIが`mountain_equipment`を参照して整形した「持ち物リスト」文章。同じ山であれば装備は基本共通という判断から山単位で保持（④担当と合意） |
+| jma_area_code | VARCHAR | NULL可 | | **将来拡張用候補**。気象情報連携で地域コードが必要な場合に使用する。MVPでは収集・登録を必須としない |
+| equipment_summary | TEXT | NULL可 | | **将来拡張用**：AIが`mountain_equipment`を参照して整形した持ち物文章。MVPでは使用を必須とせず、構造化一覧を直接表示する |
 | created_at / updated_at | TIMESTAMP | NOT NULL | | 共通カラム |
 
-**補足**：天気・混雑状況はDBに保存せず、Redisのキー（`weather:{mountain_id}`等）でその場限りのキャッシュとして扱う。地図表示は**Google Maps Platform**を利用し、本テーブルの`latitude`/`longitude`をそのまま渡す。**データソース（現時点の情報。要確認）**：`name`・`elevation`・`latitude`/`longitude`等の初期シードデータは、**mountix API**（国内山岳の標高・位置情報API）を正データとして取り込むことを想定している。
+**補足**：天気・災害情報とそのRedisキャッシュは将来拡張であり、MVPでは取得・保存しない。地図表示は**Google Maps Platform**を利用し、本テーブルの`latitude`/`longitude`をそのまま渡す。**データソース（現時点の情報。要確認）**：`name`・`elevation`・`latitude`/`longitude`等の初期シードデータは、**mountix API**（国内山岳の標高・位置情報API）を正データとして取り込むことを想定している。
+
+#### 3-3-1. `mountain_search_attributes`（AI推薦用構造化属性）
+
+山ごとの代表的な登山行程と公共交通アクセスを、AIが説明文から推測せず検索できるようにするMVP必須テーブル。1つの山に最大1レコードを持つ。レコードがない山、または要求された属性が確認できない山は、その条件を必須とする推薦候補から除外する。
+
+| カラム名 | 型 | NULL | PK/FK | 説明 |
+|---|---|---|---|---|
+| mountain_id | UUID / BIGINT | NOT NULL | PK、FK → mountains.id | 対象の山 |
+| round_trip_minutes | INTEGER | NOT NULL | | 代表コースの標準往復所要時間。1～1,440分 |
+| day_trip_suitable | BOOLEAN | NOT NULL | | 代表コースを宿泊なしで完結できるか。出発地からの移動時間を含む保証ではない |
+| public_transport_access | VARCHAR | NOT NULL | | `good`／`limited`／`none`。登山口までの通常時の公共交通アクセス区分 |
+| public_transport_notes | TEXT | NULL可 | | 最寄り駅・バス停、乗換等の確認済み補足。リアルタイム運行情報は扱わない |
+| source_url | VARCHAR | NOT NULL | | 所要時間・アクセス判定の根拠となる確認先URL |
+| verified_at | TIMESTAMP | NOT NULL | | 運営が根拠情報を確認した日時 |
+| created_at / updated_at | TIMESTAMP | NOT NULL | | 共通カラム |
+
+#### 3-3-2. `mountain_tags`（AI推薦用特徴タグ）
+
+| カラム名 | 型 | NULL | PK/FK | 説明 |
+|---|---|---|---|---|
+| mountain_id | UUID / BIGINT | NOT NULL | 複合PK、FK → mountains.id | 対象の山 |
+| tag_code | VARCHAR | NOT NULL | 複合PK | MVPの定義済み値は`autumn_leaves`（紅葉）、`scenic_view`（展望）。自由入力不可 |
+| source_url | VARCHAR | NOT NULL | | タグ付与の根拠となる確認先URL |
+| verified_at | TIMESTAMP | NOT NULL | | 運営が根拠情報を確認した日時 |
+| created_at / updated_at | TIMESTAMP | NOT NULL | | 共通カラム |
+
+MVPのAI推薦対象として登録する山には`mountain_search_attributes`を必ず投入し、該当する特徴だけを`mountain_tags`へ登録する。タグがないことを「該当しない」と扱い、LLMが山名、紹介文、一般知識からタグを補完してはならない。
 
 ### 3-4. `sacred_sites`（聖地：物語を持つ個別スポット）
 
@@ -129,7 +159,7 @@
 | mountain_id | UUID / BIGINT | NULL可 | FK → mountains.id | 紐づく山（山を伴わない聖地はNULL） |
 | name | VARCHAR | NOT NULL | | 聖地の名称（例：白山比咩神社奥宮） |
 | category_id | UUID / BIGINT | NOT NULL | FK → categories.id | カテゴリ |
-| description | TEXT | NULL可 | | 由来・説明文（AIが生成する紹介文もここに格納） |
+| description | TEXT | NULL可 | | 由来・紹介文。MVPは運営が確認して手動登録し、AI生成は将来拡張 |
 | annict_work_id | VARCHAR | NULL可 | | 【現時点の情報・要確認】Annict APIの作品IDを保持し、アニメ・映画カテゴリの聖地と作品情報を紐付ける想定 |
 | prefecture | VARCHAR | NOT NULL | | ユーザーが入力する都道府県（座標マッピングの入力元） |
 | latitude | DECIMAL | NOT NULL | | 緯度（**Exif等の写真メタデータからは取得しない**。ユーザーが入力した都道府県＋聖地名称をもとに座標を付与する。**現時点の情報・要確認**：Google Maps Platformの逆ジオコーディングを使うか、AIが直接推定するかは担当者の設計時に確定） |
@@ -171,20 +201,20 @@
 
 **補足**：単純な多対多ではなく`required_level`を持たせることで、「初心者向けに何が必須か」を山ごとに表現できる設計にしている。**シードデータ作成時のトーンについて（チーム合意事項）**：MVPで扱う山はライトな登山初心者・アニメファンを主軸とするため、「登山靴必須」等の本格的な装備ではなく、「動きやすい靴（サンダル・ヒール不可）」「雨具（レインコート）」程度の軽いトーンで登録する。本格的な装備（登山靴・アイゼン等）は、将来的に上級者向けの山を追加する際に、その山用のデータとして登録する。
 
-**「あったほうが良い持ち物」表示との連携方式**：聖地情報詳細ページの「あったほうが良い持ち物」は、AIが完全に自由生成するのではなく、**本テーブル（`mountain_equipment`）のデータをAIが参照し、文章として整形して表示する折衷案**。これにより、同じ山であれば表示内容の一貫性が保たれる。
+**「あったほうが良い持ち物」表示との連携方式**：MVPでは本テーブルと`equipment`を結合し、装備名・`required_level`を固定フォーマットの一覧として表示する。AIによる文章整形と生成結果保存は将来拡張とする。
 
 ### 3-8. `announcements`（お知らせ）
 
 | カラム名 | 型 | NULL | PK/FK | 説明 |
 |---|---|---|---|---|
 | id | UUID / BIGINT | NOT NULL | PK | 主キー |
-| title | VARCHAR | NOT NULL | | お知らせタイトル（例：〇年〇月〇日 成田山 火災） |
-| content | TEXT | NULL可 | | 詳細内容（AIが公式情報＋関連情報を整理・要約して生成する想定） |
+| title | VARCHAR | NOT NULL | | 一般的な運営お知らせのタイトル（例：メンテナンスのお知らせ、イベント開催案内） |
+| content | TEXT | NULL可 | | 詳細内容。MVPはシードまたはデプロイ管理データとして投入し、AI整文は将来拡張 |
 | mountain_id | UUID / BIGINT | NULL可 | FK → mountains.id | 対象の山（特定の山に紐づかない全体的なお知らせの場合はNULL） |
 | published_at | TIMESTAMP | NOT NULL | | 公開日時 |
 | created_at / updated_at | TIMESTAMP | NOT NULL | | 共通カラム |
 
-**補足**：チームから「現在の主要な情報を簡単に載せたい」という要望を受け、緊急度（`severity`）等の分類は持たせず、タイトル・本文・対象の山（任意）・公開日時のみのシンプルな構成にしている。投稿は当面、運営（管理者権限を持つユーザー）のみが行う想定。**AIの活用範囲（チーム合意事項）**：お知らせの`content`は、AIが公式情報＋関連情報を整理して生成する想定（情報源・粒度は別途整理する）。
+**補足**：MVPではメンテナンス、イベント、サービス案内等を簡単に掲載するため、タイトル・本文・対象の山（任意）・公開日時のみのシンプルな構成にする。データはシードまたはデプロイ時に投入し、アプリからは読み取り専用とする。管理画面からの随時編集、運営投稿フロー、AI整文は将来拡張とする。天気・災害・火災・増水・通行止め等の危険情報は本テーブルのMVP用途に含めず、公式情報連携と専用データ設計を含めて将来拡張とする。
 
 ### 3-9. `posts`（投稿・思い出マッピング）
 
@@ -198,12 +228,12 @@
 | photo_url | VARCHAR | NULL可 | | 写真（1投稿1枚） |
 | caption | TEXT | NULL可 | | 投稿コメント・感想 |
 | posted_at | TIMESTAMP | NOT NULL | | 投稿日時 |
-| deleted_at | TIMESTAMP | NULL可 | | 論理削除用（ソフトデリート）。削除時にNULLでなくなる。`user_badges`（バッジ獲得記録）は投稿の削除と連動して消えない設計のため、その聖地への投稿が0件になっても獲得済みバッジは保持される。**同一聖地の投稿が0件になった場合（最後の1件を削除した場合）**、投稿一覧・詳細には「この投稿は削除されました」と表示する |
+| deleted_at | TIMESTAMP | NULL可 | | 論理削除用（ソフトデリート）。削除時にNULLでなくなる。**同一聖地の投稿が0件になった場合（最後の1件を削除した場合）**、投稿一覧・詳細には「この投稿は削除されました」と表示する |
 | created_at / updated_at | TIMESTAMP | NOT NULL | | 共通カラム |
 
 **補足**：投稿編集で聖地名・都道府県を変更した場合、座標の再マッピングが必要になる（実装は④担当）。**プライバシー対応（チーム合意事項）**：`photo_url`に格納する写真は、アップロード時にExif等の撮影メタデータ（位置情報・撮影日時・機種情報等）を自動削除した上で保存する。投稿の位置情報自体は写真から取得せず、対象の`sacred_sites`側の座標（AIマッピング済み）を参照する。
 
-### 3-9-1. `ambient_sounds`（環境音：新規）
+### 3-9-1. `ambient_sounds`（環境音：将来拡張用）
 
 **【新規テーブル】**：聖地情報詳細ページで、写真クリック時に再生する環境音（森・鳥の声、夜間の虫の声、焚き火の音等）に対応するため新設する。
 
@@ -215,7 +245,7 @@
 | scene_type | VARCHAR | NOT NULL | | シーン種別（森／夜／焚き火 等） |
 | created_at / updated_at | TIMESTAMP | NOT NULL | | 共通カラム |
 
-**【確定・2026-07-23】** シーン判定ロジックは④担当、音源素材の収集は①担当が用意する役割分担で確定。環境音機能自体もMVPスコープに含める前提で確定（④担当と合意）。
+**最新方針（2026-08-08）**：環境音機能はMVP対象外・将来拡張とする。本テーブルは先行基盤として残してよいが、MVPでは音源素材、シーン判定、データ投入、API、再生UIを実装しない。過去の役割分担は将来実装時に再確認する。
 
 ### 3-10. `threads`（コミュニティ・スレッド：親）
 
@@ -266,29 +296,7 @@
 
 **補足**：`target_id`は複数種類の対象（スレッド・コメント）を参照するポリモーフィック関連。DBレベルの外部キーを厳密に保ちたい場合は、スレッド通報・コメント通報など対象別のテーブルへ分割する案もある（②のコミュニティページ基本設計書にも同様の注記あり）。同一ユーザーによる同一対象への未対応の重複通報は1件に制限する（アプリケーション側のロジックで担保）。
 
-### 3-12. `badges`（バッジマスタ）
-
-**`mountain_id`から`site_id`に変更**：「聖地1つにつきバッジは1つ」という仕様のため、バッジの単位を山から聖地に変更する。
-
-| カラム名 | 型 | NULL | PK/FK | 説明 |
-|---|---|---|---|---|
-| id | UUID / BIGINT | NOT NULL | PK | 主キー |
-| name | VARCHAR | NOT NULL | | バッジ名（例：対応する聖地名を表示） |
-| icon_url | VARCHAR | NOT NULL | | バッジ画像 |
-| site_id | UUID / BIGINT | NOT NULL | FK → sacred_sites.id | 対応する聖地（1聖地＝1バッジ） |
-| description | TEXT | NULL可 | | バッジの説明文 |
-| created_at / updated_at | TIMESTAMP | NOT NULL | | 共通カラム |
-
-### 3-13. `user_badges`（獲得記録・中間テーブル）
-
-| カラム名 | 型 | NULL | PK/FK | 説明 |
-|---|---|---|---|---|
-| id | UUID / BIGINT | NOT NULL | PK | 主キー |
-| user_id | TEXT | NOT NULL | FK → user.id | 獲得したユーザー |
-| badge_id | UUID / BIGINT | NOT NULL | FK → badges.id | 獲得したバッジ |
-| achieved_at | TIMESTAMP | NOT NULL | | 達成日時 |
-
-### 3-14. `favorite_mountains`（お気に入りの山）
+### 3-12. `favorite_mountains`（お気に入りの山）
 
 | カラム名 | 型 | NULL | PK/FK | 説明 |
 |---|---|---|---|---|
@@ -311,11 +319,12 @@
 
 ```
 mountains (1) ── (多) sacred_sites
+mountains (1) ── (0..1) mountain_search_attributes
+mountains (1) ── (多) mountain_tags
 mountains (多) ── (多) equipment       … 中間テーブル mountain_equipment（required_level付き）
 mountains (1) ── (多) announcements（任意。全体向けお知らせの場合はNULL）
 categories (1) ── (多) sacred_sites
 sacred_sites (1) ── (多) posts
-sacred_sites (1) ── (多) badges       … 1聖地＝1バッジ
 sacred_sites (1) ── (多) ambient_sounds
 user (1) ── (多) posts
 user (1) ── (多) comments
@@ -323,8 +332,6 @@ threads (1) ── (多) comments
 user (1) ── (多) threads
 user (1) ── (多) reports（通報。target_idはthreads/commentsへのポリモーフィック関連）
 mountains (1) ── (多) threads（任意。山と関係ないスレッドはNULL）
-user (1) ── (多) user_badges
-badges (1) ── (多) user_badges
 user (1) ── (多) subscriptions
 user (1) ── (多) favorite_mountains
 mountains (1) ── (多) favorite_mountains
@@ -346,14 +353,14 @@ user (1) ── (多) sacred_sites（created_by。ユーザー投稿による拡
 
 ## 6. キャッシュ方針（Redis）
 
-- 天気・混雑状況はDBに保存せず、Redisのキー（`weather:{mountain_id}`、`mountain_status:{mountain_id}`等、TTL：例1時間）でその場限りのキャッシュとして扱う
-- 山単位でキーを持つことで、同じ山にある複数の聖地から天気情報を重複取得しない
+- MVPでRedisを使用する場合はAPI応答性能の改善を目的とし、完全なオフライン対応とは区別する
+- 天気・災害情報用の`weather:{mountain_id}`、`mountain_status:{mountain_id}`等は将来拡張。キー構成・TTLは実装時に再設計する
 
-**オフライン対応について（フロントエンド側の実装課題）**：山中で電波が完全に届かない（圏外・機内モード）状況では、Redis側のキャッシュ期限をいくら延ばしても対応できない。これはサーバー側の設計ではなく、**フロントエンド（スマホアプリ側）でのローカルキャッシュ**で対応すべき課題である。
+**完全オフライン対応（将来拡張）**：山中で電波が完全に届かない状況はRedisでは対応できない。端末への事前保存、オフライン地図、圏外閲覧、再接続時同期を一体として将来設計する。
 
-- 案A（採用）：登山口など電波のある場所にいる間に、天気・混雑状況を24〜48時間程度の期限付きでスマホのローカル（Local Storage・SQLite等）に保存しておく。完全な圏外でも確認できるため、安全面での目的に合致する
-- 案B（不採用）：Redisのキャッシュ期限を1〜2日に延ばす方式。サーバー側だけで完結できるが、完全な圏外では機能しない（電波が一瞬繋がった瞬間にしか効果がない）ため、根本的な解決にならない
-- `announcements`（お知らせ）も天気と同様、山中での閲覧が想定されるため、同じくフロントエンド側のローカルキャッシュ対応が望ましい
+- 過去のLocal Storage・SQLite案は採用確定を解除し、将来のPWA／端末ストレージ方針と合わせて再評価する
+- 古い安全情報を最新情報と誤認させないよう、取得時刻、有効期限、期限切れ表示、更新失敗時の挙動を必須要件とする
+- MVPでは端末ローカルキャッシュによる完全オフライン閲覧を提供しない
 
 ---
 
@@ -367,24 +374,23 @@ user (1) ── (多) sacred_sites（created_by。ユーザー投稿による拡
 ## 8. 未確定・要チーム確認事項
 
 - **1投稿1枚の前提**：複数枚の写真投稿を許可する場合は、`posts`の設計変更（別テーブル化）が必要
-- **`announcements`のホーム画面での表示件数・優先度**：何件表示するか、緊急性の高い順に並べるか等はUI側と合わせて要確認
+- **`announcements`のホーム画面での表示件数・並び順**：一般的な運営告知を何件表示するか、公開日時順または運営指定順のどちらにするかをUI側と合わせて要確認。危険度・緊急度による並び替えはMVPでは行わない
 - **座標マッピングのロジック**：都道府県＋聖地名称→座標、という変換を「AIが直接推定する」か「Google Maps Platformの逆ジオコーディングAPIで確定する」か（あるいはAIが入力整形を担い、確定はGoogle Maps側で行うか）、実装方式は担当者の設計時に確定する
 - **`annict_work_id`の使い方**：Annict APIから取得した作品情報を、どこまで`sacred_sites`に反映するか（話数情報等も持たせるか）は要検討
-- **AIが生成する説明文・お知らせの情報源・粒度**：`sacred_sites.description`や`announcements.content`をAIがどこまでの情報源から、どの程度の粒度で生成するかは別途整理が必要
+- **説明文・お知らせの情報源・粒度**：MVPの`sacred_sites.description`は運営が確認して登録する。紹介文のAI生成は将来拡張。`announcements`はMVPではシード／デプロイ管理データを読み取り表示し、AI整文は将来拡張とする
 - ~~カテゴリの自動タグ付け~~ → 2026-07-23確定（3-4節参照）
-- ~~`ambient_sounds`の素材準備~~ → 2026-07-23確定（3-9-1節参照）
+- `ambient_sounds`の素材準備・権利確認・配信方式は将来拡張時に再検討する
 
 **確定事項**：
-- **バッジは「聖地」単位**（1聖地＝1バッジ）に変更。以前の「1山制覇＝1バッジ」から修正。`badges.mountain_id`は`site_id`に変更（3-11参照）。`badge_conditions`のような条件マスタは不要（9節参照）。
-- 「あったほうが良い持ち物」表示は、`mountain_equipment`のデータをAIが参照・整形する折衷案を採用（3-7参照）。
-- `mountains`は**ユーザーには見せない内部的なグルーピング単位**（装備品・天気キャッシュ・お知らせの管理単位）と位置づける。`posts`・`badges`はユーザーが直接触れる「聖地（`sacred_sites`）」単位に統一し、`mountain_id`は持たせない（3-3・3-9・3-11参照）。
+- 「あったほうが良い持ち物」は、MVPでは`mountain_equipment`を固定フォーマットの構造化一覧として表示し、AI整形は将来拡張とする（3-7参照）。
+- `mountains`は主に装備品・お知らせの内部グルーピング単位とし、AI自然文推薦では山名を候補として表示できる。天気キャッシュは将来拡張。`posts`はユーザーが直接触れる「聖地（`sacred_sites`）」単位に統一し、`mountain_id`は持たせない（3-3・3-9参照）。
 - `posts`に論理削除用の`deleted_at`を追加（ソフトデリート。3-9参照）。
-- 環境音再生機能に対応する`ambient_sounds`テーブルを新設（3-9-1参照）。
+- `ambient_sounds`は将来拡張用の先行テーブルとして残し、MVPでは使用しない（3-9-1参照）。
 - `categories`は固定リストとして設計書に明記せず、マスタデータをそのままフィルタとして動的に生成する（3-6参照）。
-- `announcements`（お知らせ）の投稿は**運営（管理者）限定**とする。火災・通行止め等の安全に関わる情報のため、誰でも投稿できる形にすると誤情報・悪意ある投稿のリスクがある。現地の状況報告は`posts`でのユーザー投稿に任せ、`announcements`は公式な注意喚起として役割を分ける。
+- `announcements`はMVPではシードまたはデプロイ管理データを読み取り表示し、アプリ内の投稿・編集機能を設けない。一般的な運営告知に使用し、公式の天気・災害・通行止め情報とは位置づけない。随時編集と将来の公式防災情報は別途設計する。
 - 認証はFirebase AuthenticationからBetter Authに変更。`users`は`user`（Better Auth管理・拡張可）に置き換え、`session`・`account`・`verification`が新たに加わる（3-1参照）。
 - 投稿の位置情報はExif（写真のメタデータ）から取得せず、ユーザー入力（都道府県＋聖地名称）をもとに座標をマッピングする（AI／Google Maps Platformのどちらで確定するかは本節参照）。写真のメタデータはアップロード時に自動削除する（3-4・3-9参照）。
-- 技術スタックは、フロントエンド：Next.js、バックエンド：NestJS、認証：Better Auth、決済：Stripeで確定（ただし認証・決済まわりは今後変更の可能性あり）。
+- 技術スタックは、フロントエンド：Next.js、バックエンド：NestJS、認証：Better Authで確定。決済は将来Stripe導入を想定し、MVPでは有料区分を利用できる基盤のみ準備する。
 
 ---
 
@@ -395,9 +401,8 @@ user (1) ── (多) sacred_sites（created_by。ユーザー投稿による拡
 | `routes`（AIルート生成） | めぐり結びの正式な4機能に「AIルート自動生成」は含まれていないため（構想段階の要素が混在していた） |
 | `follows`（フォロー） | PRDは「コミュニティ機能」とのみ記載でフォロー必須ではない。フォロー実装は認証・権限・フォロー一覧・フォロワー一覧・解除・通知まで波及し、1ヶ月の開発期間に見合わないため |
 | `notifications`（通知） | フォロー機能を外したことで必要性が下がったため、あわせてMVP対象外とする |
-| `payments`（決済履歴） | Stripe側の管理画面を正とし、アプリ側では`subscriptions`（契約状態）のみを持てば足りるため |
+| `payments`（決済履歴） | MVPでは実決済を行わず、将来のStripe導入後も取引履歴はStripe側を正とし、アプリ側では`subscriptions`（契約状態）のみを持つ方針のため |
 | `post_photos` | 1投稿1枚の前提のため、`posts.photo_url`で足りる |
-| `badge_conditions` | 【確定】バッジ獲得条件は「1山制覇＝1バッジ」のシンプルな条件で進めることが確定したため、複雑な条件マスタは不要 |
 | `ai_generation_logs` | デバッグ・コスト管理用の付加機能のため、MVPでは不要 |
 
 ---
@@ -407,19 +412,19 @@ user (1) ── (多) sacred_sites（created_by。ユーザー投稿による拡
 ```mermaid
 erDiagram
     MOUNTAINS ||--o{ SACRED_SITES : contains
+    MOUNTAINS ||--o| MOUNTAIN_SEARCH_ATTRIBUTES : has
+    MOUNTAINS ||--o{ MOUNTAIN_TAGS : tagged_with
     MOUNTAINS ||--o{ MOUNTAIN_EQUIPMENT : has
     MOUNTAINS ||--o{ ANNOUNCEMENTS : "may relate to"
     EQUIPMENT ||--o{ MOUNTAIN_EQUIPMENT : "used in"
     CATEGORIES ||--o{ SACRED_SITES : classifies
     SACRED_SITES ||--o{ POSTS : "location of"
-    SACRED_SITES ||--o{ BADGES : "1 site = 1 badge"
     SACRED_SITES ||--o{ AMBIENT_SOUNDS : has
     USER ||--o{ SACRED_SITES : "adds (optional)"
 
     USER ||--o{ SUBSCRIPTIONS : has
     USER ||--o{ POSTS : creates
     USER ||--o{ COMMENTS : writes
-    USER ||--o{ USER_BADGES : earns
     USER ||--o{ FAVORITE_MOUNTAINS : saves
     USER ||--o{ SESSION : "has (Better Auth管理)"
     USER ||--o{ ACCOUNT : "has (Better Auth管理)"
@@ -429,7 +434,6 @@ erDiagram
     USER ||--o{ THREADS : creates
     THREADS ||--o{ COMMENTS : has
     USER ||--o{ COMMENTS : writes
-    BADGES ||--o{ USER_BADGES : "granted as"
     USER ||--o{ REPORTS : submits
 
     USER {
@@ -465,6 +469,21 @@ erDiagram
         int elevation
         varchar difficulty
         varchar jma_area_code
+    }
+    MOUNTAIN_SEARCH_ATTRIBUTES {
+        uuid mountain_id PK,FK
+        int round_trip_minutes
+        boolean day_trip_suitable
+        varchar public_transport_access
+        text public_transport_notes
+        varchar source_url
+        timestamp verified_at
+    }
+    MOUNTAIN_TAGS {
+        uuid mountain_id PK,FK
+        varchar tag_code PK
+        varchar source_url
+        timestamp verified_at
     }
     SACRED_SITES {
         uuid id PK
@@ -528,17 +547,6 @@ erDiagram
         varchar reason_code
         varchar status
     }
-    BADGES {
-        uuid id PK
-        uuid site_id FK
-        varchar name
-    }
-    USER_BADGES {
-        uuid id PK
-        text user_id FK
-        uuid badge_id FK
-        timestamp achieved_at
-    }
     FAVORITE_MOUNTAINS {
         uuid id PK
         text user_id FK
@@ -554,20 +562,20 @@ erDiagram
 
 DB設計（データの持ち方）とは別に、「誰が実装するか」という役割分担。
 
-- **リーダー・フロント担当**：Home・モーダル・詳細ページ（UIの枠組み）・マイページのバッジ図鑑（フロント）＋バッジ図鑑のバックエンド＋**お気に入り（`favorite_mountains`）機能の実装**
+- **リーダー・フロント担当**：Home・モーダル・詳細ページ（UIの枠組み）＋**お気に入り（`favorite_mountains`）機能の実装**
 - **コミュニティ機能・ユーザー認証担当**：フルスタック（マイページのプロフィール編集含む）。`user`（Better Auth）・`threads`・`comments`（発言小町方式のコミュニティ機能。部屋分けなし、スレッド一覧のトップページ形式）の実装
-- **山・聖地情報担当（自分）**：フルスタック（本DB設計、天気APIとのキャッシュ連携、Seedデータの中部・関西エリア収集含む）
+- **山・聖地情報担当（自分）**：フルスタック（本DB設計、Seedデータの中部・関西エリア収集含む。天気・災害情報APIとの連携は将来拡張）
 - **マッピング担当**：マップ・投稿連携（フロント）＋AI連携部分のバックエンド（`posts`・座標マッピング・お知らせ生成等のAIロジック）
 
 **Seedデータの地域分担（②とのすり合わせで確定）**：②＝関東より北、③＝中部・関西、①＝九州。詳細はAPI設計書0-3参照。
 
-**`subscriptions`（Stripe連携）の実装担当は、上記4担当のいずれに含めるか引き続き未定。**
+**`subscriptions`のテーブルとプラン参照基盤は先行して維持する。Stripe API・Webhook・課金・解約処理の実装担当は、将来導入時に決定する。**
 
 **②とのすり合わせで確定した共通事項**：
 - エンドポイント名は`/api/sacred-places`に統一
-- アカウント種別は、将来管理者機能を実装する際に`role`という名前で統一する（`account_type`は不採用）。**ただし管理者機能自体が将来拡張のため、`user`テーブルには現時点で`role`カラムを持たせない**（3-1参照）
+- アカウント種別は`role`という名前で統一する（`account_type`は不採用）。MVPでは`user`／`admin`の2値とし、山・聖地管理画面の認可に使用する（3-1参照）
 - エラーレスポンス形式は`{ "error": { "code", "message", "details" } }`（④案）に統一
-- 管理者画面（ユーザー管理・聖地情報編集とも）はMVPでは実装せず、拡張機能として後回しにする
+- 山・聖地情報の管理画面はMVPで実装する。ユーザー管理・コミュニティ管理・通報管理・管理者操作履歴は将来拡張とする
 
 **開発プロセスの合意事項**：8月第2週前後を目安に、一度早めに全体を組み合わせて動作確認する方針とする（進行状況により柔軟に対応）。
 
@@ -580,3 +588,51 @@ DB設計（データの持ち方）とは別に、「誰が実装するか」と
 - DB設計書：[docs-db-design.md](docs-db-design.md)
 - API設計書（山・聖地情報担当）：[docs-api-design-mountains.md](docs-api-design-mountains.md)
 - 開発ドキュメント（CONTRIBUTING）：[docs-contributing.md](docs-contributing.md)
+<!-- 2026-08-06 AI自然文山推薦検索 追補 -->
+
+## 12. AI自然文山推薦検索のデータ要件
+
+MVPの推薦対象は`mountains`に登録済みの山に限定する。現行の`name`、`prefecture`、`elevation`、`difficulty`、`recommended_season`を検索条件として使用できる。推薦理由は検索時に生成する表示用データとし、`mountains`や`sacred_sites`の正式な説明文へ保存しない。
+
+本機能の追加により、3-3の「山という単位はユーザー向け画面には登場しない」という方針を一部更新する。山名はAI推薦結果の行き先候補として表示してよい。ただし、地図ピン、投稿、詳細表示の基本単位は従来どおり`sacred_sites`とし、推薦された山から関連聖地へ遷移させる。
+
+「日帰り」「公共交通」「紅葉」「展望」を正確に絞り込むため、MVPで`mountain_search_attributes`と`mountain_tags`を追加する。定義は3-3-1・3-3-2を正とし、AI推薦対象となる初期山データにも属性と根拠情報を投入する。
+
+検索時は`round_trip_minutes`、`day_trip_suitable`、`public_transport_access`、`tag_code`をDB条件として評価する。属性レコードや要求タグがない候補をLLMの知識で補完してはならない。「公共交通」は通常時に登山口へ到達できるかを表す静的区分であり、現在の運行状況や特定出発地からの所要時間を保証しない。「日帰り」は代表コースを宿泊なしで完結できる意味であり、自宅等からの往復移動時間を含まない。
+
+検索文・AIの応答全文はMVPでは永続化しない。品質評価のためログを導入する場合も、`ai_generation_logs`を無条件に復活させず、目的、保存項目、匿名化、保存期間、削除方法を決めたうえで別途DB変更を行う。AI推薦本体と本節の追加テーブルは未実装であり、MVP実装時にマイグレーションとシード更新を行う。
+
+## 13. 天気・災害情報／完全オフライン対応のデータ方針（2026-08-06）
+
+天気・災害・通行止め情報用の専用テーブル、Redisキャッシュ、端末ローカルキャッシュおよび同期状態管理はMVPでは追加しない。`mountains.jma_area_code`は既存のnullableな将来候補として残すが、MVPデータ投入の必須項目ではない。
+
+`announcements`は一般的な運営告知のためMVPに残す。将来の公式防災情報を格納する場合は、一般告知と混在させず、出典URL、発表元、発表日時、取得日時、有効期限、対象地域、解除状態等を保持できる専用設計を検討する。
+
+## 14. 登山・聖地巡礼の記録ページのデータ方針（2026-08-07）
+
+記録ページのための専用テーブルは追加しない。`posts`を記録の実体とし、`posts.site_id`から`sacred_sites`、`sacred_sites.mountain_id`から任意の`mountains`を参照する。
+
+- 一覧条件：`posts.user_id = 認証ユーザーID`かつ`posts.deleted_at IS NULL`
+- 1投稿＝1記録。同一聖地への複数投稿は別レコードとして表示する
+- 記録数：対象`posts`の件数
+- 山数：NULLを除く`mountains.id`のユニーク件数
+- 聖地数：`sacred_sites.id`のユニーク件数
+- 都道府県数：`sacred_sites.prefecture`のユニーク件数
+- 最終記録日：対象`posts.posted_at`の最大値
+
+MVPでは`posted_at`を画面上の「記録日」として利用する。実際の訪問日を扱う場合は、将来migrationで`posts.visited_date DATE NULL`を追加し、入力、編集、既存データのフォールバック、索引を別途設計する。
+
+## 15. 紹介文・装備品AI処理／環境音のデータ方針（2026-08-08）
+
+- MVPの`sacred_sites.description`は手動登録を正とし、AI生成状態やレビューステータスを必須にしない。
+- MVPは`equipment`と`mountain_equipment`を直接参照する。`mountains.equipment_summary`は将来のAI整形結果用として残せるが、MVP必須データではない。
+- `ambient_sounds`は将来拡張用モデルとして残すが、MVPのSeed、外部キー利用、受け入れ条件には含めない。
+
+## 16. 山・聖地運営管理画面のデータ方針（MVP、2026-08-08）
+
+- 管理者認可のため`user.role`をMVPで追加し、値は`user`／`admin`に限定する。既存ユーザーの既定値は`user`とする。
+- 管理画面は既存の`mountains`、`sacred_sites`、`categories`を直接管理対象とし、管理画面専用のマスタ複製テーブルは追加しない。
+- 登録・更新時は既存の`created_at`／`updated_at`（またはBetter Auth標準の同等カラム）を使用する。
+- MVPでは物理削除を提供しない。非公開・論理削除が必要になった場合は、状態カラム、公開画面の抽出条件、既存データ移行を将来設計する。
+- `admin_action_logs`、変更承認、版管理、一括取込用テーブルは将来拡張とする。
+- 本番データは専用管理画面と管理API経由で更新し、Swagger UIやDBクライアントを通常運用の修正経路としない。
