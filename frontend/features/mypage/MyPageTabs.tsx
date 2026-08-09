@@ -3,12 +3,11 @@
 
 import { useState } from 'react';
 
-type TabKey = 'profile' | 'favorites' | 'badges';
+type TabKey = 'profile' | 'favorites';
 
 const TABS: { key: TabKey; label: string }[] = [
   { key: 'profile', label: 'プロフィール' },
   { key: 'favorites', label: 'お気に入り' },
-  { key: 'badges', label: 'バッジ図鑑' },
 ];
 
 export function MyPageTabs() {
@@ -38,8 +37,6 @@ export function MyPageTabs() {
         {activeTab === 'profile' && <div className="min-h-[200px]" />}
         {/* お気に入りタブの中身は #45 で実装予定 */}
         {activeTab === 'favorites' && <div className="min-h-[200px]" />}
-        {/* バッジ図鑑タブの中身は #41 で実装予定 */}
-        {activeTab === 'badges' && <div className="min-h-[200px]" />}
       </div>
     </div>
   );

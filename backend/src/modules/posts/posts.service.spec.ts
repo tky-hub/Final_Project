@@ -46,7 +46,7 @@ describe('PostsService', () => {
         caption: 'テスト',
       });
 
-      expect(result).toEqual({ postId: 'post-1', siteId: 'site-1', badgeAcquired: false });
+      expect(result).toEqual({ postId: 'post-1', siteId: 'site-1' });
     });
 
     it('聖地が存在しない場合、404を投げる', async () => {

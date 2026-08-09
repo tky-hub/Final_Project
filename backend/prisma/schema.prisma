@@ -24,8 +24,7 @@
 // 6. 座標(latitude/longitude)は Decimal(9,6) を仮採用（要件定義書10章で
 //    PostGIS採用可否は「未確定」のままのため、DECIMAL型のシンプルな設計を維持）。
 // 7. 一意制約（@@unique）等、DB設計書に明記のない箇所でも整合性のために
-//    追加した部分があります（例：badges.site_id の一意制約＝1聖地1バッジの
-//    強制、user_badges/favorite_mountainsの重複防止）。要チームレビュー。
+//    追加した部分があります（例：favorite_mountainsの重複防止）。要チームレビュー。
 // 8. 【2026/07/23更新】②担当のマイページ／コミュニティページ基本設計書を反映し
 //    以下を修正・追加しました。
 //    - Thread.mountain の削除動作を SET NULL → RESTRICT に修正
@@ -75,7 +74,6 @@ model User {
   posts             Post[]
   comments          Comment[]
   threads           Thread[]
-  userBadges        UserBadge[]
   favoriteMountains FavoriteMountain[]
   createdSites      SacredSite[]       @relation("SacredSiteCreatedBy")
   reports           Report[]
@@ -239,7 +237,6 @@ model SacredSite {
   category      Category       @relation(fields: [categoryId], references: [id])
   createdByUser User?          @relation("SacredSiteCreatedBy", fields: [createdBy], references: [id])
   posts         Post[]
-  badges        Badge[]
   ambientSounds AmbientSound[]
 
   @@index([mountainId])
@@ -402,41 +399,10 @@ model Comment {
 
 
 // ----------------------------------------------------------------------------
-// バッジ・お気に入り（3-12〜3-14参照。①担当実装、テーブル設計は③）
+// お気に入り
 // ----------------------------------------------------------------------------
 
-/// バッジマスタ（聖地単位＝1聖地1バッジ。3-12参照）
-model Badge {
-  id          String   @id @default(uuid())
-  name        String
-  iconUrl     String   @map("icon_url")
-  /// 対応する聖地（1聖地＝1バッジのため一意制約を追加）
-  siteId      String   @unique @map("site_id")
-  description String?  @db.Text
-  createdAt   DateTime @default(now()) @map("created_at")
-  updatedAt   DateTime @updatedAt @map("updated_at")
-
-  site       SacredSite  @relation(fields: [siteId], references: [id], onDelete: Cascade)
-  userBadges UserBadge[]
-
-  @@map("badges")
-}
-
-/// ユーザーごとのバッジ獲得記録（中間テーブル。3-13参照）
-model UserBadge {
-  id         String   @id @default(uuid())
-  userId     String   @map("user_id")
-  badgeId    String   @map("badge_id")
-  achievedAt DateTime @map("achieved_at")
-
-  user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
-  badge Badge @relation(fields: [badgeId], references: [id], onDelete: Cascade)
-
-  @@unique([userId, badgeId])
-  @@map("user_badges")
-}
-
-/// ユーザーがお気に入り登録した山（3-14参照）
+/// ユーザーがお気に入り登録した山
 model FavoriteMountain {
   id         String   @id @default(uuid())
   userId     String   @map("user_id")
