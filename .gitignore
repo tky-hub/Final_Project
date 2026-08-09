@@ -40,6 +40,9 @@ out/
 build/
 next-env.d.ts
 .vercel/
+playwright-report/
+test-results/
+blob-report/
 
 # Yarn (Berry)
 .pnp
