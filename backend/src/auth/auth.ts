@@ -6,6 +6,7 @@ import { prismaAdapter } from 'better-auth/adapters/prisma';
 import { APIError } from 'better-auth/api';
 import { createProfileNickname, parseTrustedOrigins } from './auth.utils';
 import { sendPasswordResetEmail, sendVerificationEmail } from './auth-mailer';
+import { assertUserRole } from './user-role';
 
 const databaseUrl = process.env.DATABASE_URL;
 const authSecret = process.env.BETTER_AUTH_SECRET;
@@ -62,6 +63,12 @@ export const auth = betterAuth({
       updateEmailWithoutVerification: true,
     },
     additionalFields: {
+      role: {
+        type: 'string',
+        required: true,
+        defaultValue: 'user',
+        input: false,
+      },
       status: {
         type: 'string',
         required: true,
@@ -94,6 +101,10 @@ export const auth = betterAuth({
   databaseHooks: {
     user: {
       create: {
+        before: (user) => {
+          assertUserRole(user.role);
+          return Promise.resolve({ data: user });
+        },
         after: async (user) => {
           try {
             await prisma.userProfile.create({
@@ -114,6 +125,14 @@ export const auth = betterAuth({
               message: '公開プロフィールの作成に失敗しました。',
             });
           }
+        },
+      },
+      update: {
+        before: (user) => {
+          if (user.role !== undefined) {
+            assertUserRole(user.role);
+          }
+          return Promise.resolve({ data: user });
         },
       },
     },

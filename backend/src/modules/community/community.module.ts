@@ -3,6 +3,7 @@ import { auth } from '../../auth/auth';
 import { AUTH_SESSION_READER, AuthSessionReader } from '../../auth/auth-session-reader';
 import { BetterAuthGuard } from '../../auth/better-auth.guard';
 import { USER_STATUS_READER, UserStatusReader } from '../../auth/user-status-reader';
+import { isUserRole } from '../../auth/user-role';
 import { PrismaService } from '../../prisma/prisma.service';
 import { CommunityController } from './community.controller';
 import { CommunityRateLimitGuard } from './community-rate-limit.guard';
@@ -10,7 +11,13 @@ import { CommunityRepository } from './community.repository';
 import { CommunityService } from './community.service';
 
 const authSessionReader: AuthSessionReader = {
-  getSession: (headers) => auth.api.getSession({ headers }),
+  getSession: async (headers) => {
+    const session = await auth.api.getSession({ headers });
+    if (!session || !isUserRole(session.user.role)) {
+      return null;
+    }
+    return { user: { id: session.user.id, role: session.user.role } };
+  },
 };
 
 function createUserStatusReader(prisma: PrismaService): UserStatusReader {
