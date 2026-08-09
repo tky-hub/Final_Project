@@ -64,6 +64,8 @@ model User {
   image         String?
   /// アカウント状態: active / withdrawn（論理削除方式。退会時もレコードは削除しない）
   status        String   @default("active")
+  /// 認可ロール。アプリケーションとDB制約で user / admin のみに限定する
+  role          String   @default("user")
   createdAt     DateTime @default(now())
   updatedAt     DateTime @updatedAt
 

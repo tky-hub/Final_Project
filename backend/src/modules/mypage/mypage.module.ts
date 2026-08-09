@@ -11,9 +11,16 @@ import { LocalAvatarStorage } from './storage/local-avatar.storage';
 import { BetterAuthAccountGateway } from './account-auth.gateway';
 import { ACCOUNT_AUTH } from './account-auth.port';
 import { WithdrawalService } from './withdrawal.service';
+import { isUserRole } from '../../auth/user-role';
 
 const authSessionReader: AuthSessionReader = {
-  getSession: (headers) => auth.api.getSession({ headers }),
+  getSession: async (headers) => {
+    const session = await auth.api.getSession({ headers });
+    if (!session || !isUserRole(session.user.role)) {
+      return null;
+    }
+    return { user: { id: session.user.id, role: session.user.role } };
+  },
 };
 
 function createUserStatusReader(prisma: PrismaService): UserStatusReader {
