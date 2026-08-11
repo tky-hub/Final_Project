@@ -17,7 +17,7 @@ export async function fetchSacredPlaces(
   const queryString = query.toString();
   const url = `/api/sacred-places${queryString ? `?${queryString}` : ''}`;
 
-  const res = await fetch(url);
+  const res = await fetch(url, { cache: 'no-store' });
   if (!res.ok) {
     throw new Error('聖地情報の取得に失敗しました。');
   }
@@ -29,7 +29,7 @@ export async function fetchSacredPlaces(
  * 聖地情報プレビュー（モーダル）用のサマリー情報を取得する。
  */
 export async function fetchSacredPlaceSummary(id: string): Promise<SacredPlaceSummary> {
-  const res = await fetch(`/api/sacred-places/${id}`);
+  const res = await fetch(`/api/sacred-places/${id}`, { cache: 'no-store' });
   if (!res.ok) {
     throw new Error('聖地情報の取得に失敗しました。');
   }
