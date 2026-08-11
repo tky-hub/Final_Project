@@ -13,9 +13,11 @@ export class AdminGuard implements CanActivate {
   ) {}
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
-    await this.betterAuthGuard.canActivate(context);
-
     const request = context.switchToHttp().getRequest<AuthenticatedRequest>();
+    if (!request.auth?.userId) {
+      await this.betterAuthGuard.canActivate(context);
+    }
+
     const userId = request.auth?.userId;
 
     if (!userId) {

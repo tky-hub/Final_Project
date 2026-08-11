@@ -1,0 +1,77 @@
+import { Transform, Type } from 'class-transformer';
+import {
+  IsNotEmpty,
+  IsNumber,
+  IsOptional,
+  IsString,
+  IsUrl,
+  IsUUID,
+  Max,
+  MaxLength,
+  Min,
+} from 'class-validator';
+
+function trim(value: unknown): unknown {
+  return typeof value === 'string' ? value.trim() : value;
+}
+
+function emptyToNull(value: unknown): unknown {
+  const transformed = trim(value);
+  return transformed === '' ? null : transformed;
+}
+
+export class SacredPlaceWriteDto {
+  @Transform(({ value }: { value: unknown }) => trim(value))
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(150)
+  name!: string;
+
+  @Transform(({ value }: { value: unknown }) => trim(value))
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(20)
+  prefecture!: string;
+
+  @IsUUID('4')
+  categoryId!: string;
+
+  @Transform(({ value }: { value: unknown }) => emptyToNull(value))
+  @IsOptional()
+  @IsUUID('4')
+  mountainId?: string | null;
+
+  @Transform(({ value }: { value: unknown }) => emptyToNull(value))
+  @IsOptional()
+  @IsString()
+  @MaxLength(10000)
+  description?: string | null;
+
+  @Transform(({ value }: { value: unknown }) => emptyToNull(value))
+  @IsOptional()
+  @IsString()
+  @MaxLength(100)
+  annictWorkId?: string | null;
+
+  @Type(() => Number)
+  @IsNumber({ maxDecimalPlaces: 6 })
+  @Min(-90)
+  @Max(90)
+  latitude!: number;
+
+  @Type(() => Number)
+  @IsNumber({ maxDecimalPlaces: 6 })
+  @Min(-180)
+  @Max(180)
+  longitude!: number;
+
+  @Transform(({ value }: { value: unknown }) => emptyToNull(value))
+  @IsOptional()
+  @IsUrl({ protocols: ['http', 'https'], require_protocol: true })
+  @MaxLength(2048)
+  thumbnailUrl?: string | null;
+}
+
+export class CreateSacredPlaceDto extends SacredPlaceWriteDto {}
+
+export class UpdateSacredPlaceDto extends SacredPlaceWriteDto {}

@@ -9,6 +9,7 @@ import { PostsModule } from './modules/posts/posts.module'; // ④担当：座�
 import { SacredPlacesModule } from './modules/sacred-places/sacred-places.module';
 import { MypageModule } from './modules/mypage/mypage.module';
 import { CommunityModule } from './modules/community/community.module';
+import { AdminPlacesModule } from './modules/admin-places/admin-places.module';
 
 @Module({
   imports: [
@@ -23,6 +24,7 @@ import { CommunityModule } from './modules/community/community.module';
     SacredPlacesModule,
     MypageModule,
     CommunityModule,
+    AdminPlacesModule,
   ],
   controllers: [AppController],
   providers: [AppService],
