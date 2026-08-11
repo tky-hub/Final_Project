@@ -7,6 +7,7 @@ import { USER_STATUS_READER, UserStatusReader } from './user-status-reader';
 import { AdminGuard } from './admin.guard';
 import { isUserRole } from './user-role';
 import { USER_ROLE_READER, UserRoleReader } from './user-role-reader';
+import { PrismaModule } from '../prisma/prisma.module';
 
 const authSessionReader: AuthSessionReader = {
   getSession: async (headers) => {
@@ -45,6 +46,7 @@ function createUserRoleReader(prisma: PrismaService): UserRoleReader {
 }
 
 @Module({
+  imports: [PrismaModule],
   providers: [
     BetterAuthGuard,
     AdminGuard,
@@ -63,6 +65,6 @@ function createUserRoleReader(prisma: PrismaService): UserRoleReader {
       useFactory: createUserRoleReader,
     },
   ],
-  exports: [BetterAuthGuard, AdminGuard],
+  exports: [BetterAuthGuard, AdminGuard, AUTH_SESSION_READER, USER_STATUS_READER, USER_ROLE_READER],
 })
 export class AuthModule {}
