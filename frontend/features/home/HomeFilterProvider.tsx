@@ -11,6 +11,7 @@ type HomeFilterContextValue = {
   keyword: string;
   setKeyword: (value: string) => void;
   categories: Category[];
+  categoriesErrorMessage: string | null;
   selectedCategoryId: string | null;
   selectCategory: (categoryId: string | null) => void;
   places: SacredPlace[];
@@ -24,6 +25,7 @@ const HomeFilterContext = createContext<HomeFilterContextValue | null>(null);
 export function HomeFilterProvider({ children }: { children: ReactNode }) {
   const [keyword, setKeyword] = useState('');
   const [categories, setCategories] = useState<Category[]>([]);
+  const [categoriesErrorMessage, setCategoriesErrorMessage] = useState<string | null>(null);
   const [selectedCategoryId, setSelectedCategoryId] = useState<string | null>(null);
   const [places, setPlaces] = useState<SacredPlace[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -31,8 +33,14 @@ export function HomeFilterProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     fetchCategories()
-      .then(setCategories)
-      .catch(() => setCategories([]));
+      .then((result) => {
+        setCategories(result);
+        setCategoriesErrorMessage(null);
+      })
+      .catch(() => {
+        setCategories([]);
+        setCategoriesErrorMessage('カテゴリーの取得に失敗しました。');
+      });
   }, []);
 
   useEffect(() => {
@@ -80,13 +88,13 @@ export function HomeFilterProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const search = useCallback(() => {
-    runSearch(keyword, selectedCategoryId);
+    runSearch(keyword.trim(), selectedCategoryId);
   }, [keyword, selectedCategoryId, runSearch]);
 
   const selectCategory = useCallback(
     (categoryId: string | null) => {
       setSelectedCategoryId(categoryId);
-      runSearch(keyword, categoryId);
+      runSearch(keyword.trim(), categoryId);
     },
     [keyword, runSearch],
   );
@@ -95,6 +103,7 @@ export function HomeFilterProvider({ children }: { children: ReactNode }) {
     keyword,
     setKeyword,
     categories,
+    categoriesErrorMessage,
     selectedCategoryId,
     selectCategory,
     places,

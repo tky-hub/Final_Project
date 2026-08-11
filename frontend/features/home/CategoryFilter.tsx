@@ -28,7 +28,8 @@ const CATEGORY_STYLES = [
 ] as const;
 
 export function CategoryFilter() {
-  const { categories, selectedCategoryId, selectCategory } = useHomeFilter();
+  const { categories, categoriesErrorMessage, selectedCategoryId, selectCategory } =
+    useHomeFilter();
   const containerRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -45,6 +46,14 @@ export function CategoryFilter() {
       document.removeEventListener('mousedown', handleClickOutside);
     };
   }, [selectedCategoryId, selectCategory]);
+
+  if (categoriesErrorMessage) {
+    return (
+      <p role="alert" className="text-txt-main/80 px-4 pb-3 text-center text-sm">
+        {categoriesErrorMessage}
+      </p>
+    );
+  }
 
   if (categories.length === 0) return null;
 

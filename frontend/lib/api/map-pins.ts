@@ -22,7 +22,7 @@ export async function fetchMapPins(params: FetchMapPinsParams = {}): Promise<Map
 
   // ゲスト/会員での閲覧可能ピンの出し分けは、認証セッション（Cookie）に基づき
   // バックエンド側で行われる想定。credentials: 'include' でセッションCookieを送信する。
-  const res = await fetch(url, { credentials: 'include' });
+  const res = await fetch(url, { credentials: 'include', cache: 'no-store' });
   if (!res.ok) {
     throw new Error('ピン情報の取得に失敗しました');
   }

@@ -10,130 +10,6 @@ import type { SacredPlace } from '@/types/sacred-place';
 import Image from 'next/image';
 import { useEffect, useRef, useState } from 'react';
 
-// TODO: 動作確認用の仮ピン。/api/map/pins 実装完了後に削除する
-const DEV_MOCK_PINS: MapPin[] = [
-  {
-    id: 'dev-mock-tokyo',
-    name: '確認用ピン（東京駅）',
-    prefecture: '東京都',
-    lat: 35.6812,
-    lng: 139.7671,
-    thumbnailUrl: null,
-    isSeed: true,
-    authorId: null,
-  },
-  {
-    id: 'dev-mock-onamiike',
-    name: '確認用ピン（大浪池）',
-    prefecture: '鹿児島県',
-    lat: 31.922443,
-    lng: 130.850268,
-    thumbnailUrl: null,
-    isSeed: true,
-    authorId: null,
-  },
-  {
-    id: 'dev-mock-akiyoshidai',
-    name: '確認用ピン（秋吉台）',
-    prefecture: '山口県',
-    lat: 34.2431847,
-    lng: 131.222805,
-    thumbnailUrl: null,
-    isSeed: true,
-    authorId: null,
-  },
-  {
-    id: 'dev-mock-shirayama',
-    name: '確認用ピン（白山国立公園）',
-    prefecture: '石川県',
-    lat: 36.1188556,
-    lng: 136.5301991,
-    thumbnailUrl: null,
-    isSeed: true,
-    authorId: null,
-  },
-  {
-    id: 'dev-mock-hirosakijyo',
-    name: '確認用ピン（弘前城）',
-    prefecture: '青森県',
-    lat: 40.5928972,
-    lng: 140.3591334,
-    thumbnailUrl: null,
-    isSeed: true,
-    authorId: null,
-  },
-  {
-    id: 'dev-mock-iwahashi',
-    name: '確認用ピン（岩橋山）',
-    prefecture: '奈良県',
-    lat: 34.4933169,
-    lng: 135.6792662,
-    thumbnailUrl: null,
-    isSeed: true,
-    authorId: null,
-  },
-  {
-    id: 'dev-mock-daisetsuzan',
-    name: '確認用ピン（大雪山公園）',
-    prefecture: '北海道',
-    lat: 43.5083823,
-    lng: 142.9843628,
-    thumbnailUrl: null,
-    isSeed: true,
-    authorId: null,
-  },
-  {
-    id: 'dev-mock-fuji',
-    name: '確認用ピン（富士山）',
-    prefecture: '静岡県',
-    lat: 35.360688,
-    lng: 138.6862494,
-    thumbnailUrl: null,
-    isSeed: true,
-    authorId: null,
-  },
-  {
-    id: 'dev-mock-tsukuba',
-    name: '確認用ピン（筑波山）',
-    prefecture: '茨城県',
-    lat: 36.2265199,
-    lng: 140.1005288,
-    thumbnailUrl: null,
-    isSeed: true,
-    authorId: null,
-  },
-  {
-    id: 'dev-mock-takao',
-    name: '確認用ピン（高尾山）',
-    prefecture: '東京都',
-    lat: 35.6254121,
-    lng: 139.2437385,
-    thumbnailUrl: null,
-    isSeed: true,
-    authorId: null,
-  },
-  {
-    id: 'dev-mock-ibuki',
-    name: '確認用ピン（伊吹山）',
-    prefecture: '滋賀県',
-    lat: 35.4179013,
-    lng: 136.4065165,
-    thumbnailUrl: null,
-    isSeed: true,
-    authorId: null,
-  },
-  {
-    id: 'dev-mock-yashima',
-    name: '確認用ピン（屋島）',
-    prefecture: '香川県',
-    lat: 34.2660116,
-    lng: 133.8424587,
-    thumbnailUrl: null,
-    isSeed: true,
-    authorId: null,
-  },
-];
-
 const MIN_SCALE = 1;
 const MAX_SCALE = 5;
 
@@ -162,8 +38,8 @@ export function MainMap({ onPinClick }: MainMapProps) {
       })
       .catch(() => {
         if (ignore) return;
-        setMapPins(DEV_MOCK_PINS);
-        setPinErrorMessage('ピン情報の取得に失敗しました（開発用の仮ピンを表示中）');
+        setMapPins([]);
+        setPinErrorMessage('ピン情報の取得に失敗しました。時間をおいて再度お試しください。');
       });
 
     return () => {
