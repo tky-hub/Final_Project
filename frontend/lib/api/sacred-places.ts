@@ -29,11 +29,17 @@ export async function fetchSacredPlaces(
  * 聖地情報プレビュー（モーダル）用のサマリー情報を取得する。
  */
 export async function fetchSacredPlaceSummary(id: string): Promise<SacredPlaceSummary> {
-  const res = await fetch(`/api/sacred-places/${id}`, { cache: 'no-store' });
+  const res = await fetch(`/api/sacred-places/${encodeURIComponent(id)}`, {
+    cache: 'no-store',
+  });
   if (!res.ok) {
     throw new Error('聖地情報の取得に失敗しました。');
   }
-  return res.json();
+  const place = (await res.json()) as SacredPlaceSummary | null;
+  if (!place) {
+    throw new Error('聖地情報が見つかりませんでした。');
+  }
+  return place;
 }
 
 /**
@@ -41,9 +47,15 @@ export async function fetchSacredPlaceSummary(id: string): Promise<SacredPlaceSu
  * 聖地情報詳細ページ用のデータを取得する（天気・紹介文・持ち物リスト等をまとめて返す想定）。
  */
 export async function fetchSacredPlaceDetail(id: string): Promise<SacredPlaceDetail> {
-  const res = await fetch(`/api/sacred-places/${id}/detail`);
+  const res = await fetch(`/api/sacred-places/${encodeURIComponent(id)}/detail`, {
+    cache: 'no-store',
+  });
   if (!res.ok) {
     throw new Error('聖地情報の詳細取得に失敗しました。');
   }
-  return res.json();
+  const detail = (await res.json()) as SacredPlaceDetail | null;
+  if (!detail) {
+    throw new Error('聖地情報が見つかりませんでした。');
+  }
+  return detail;
 }

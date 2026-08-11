@@ -2,7 +2,6 @@
 'use client';
 
 import { fetchSacredPlaceDetail } from '@/lib/api/sacred-places';
-import { getMockSacredPlaceDetail } from '@/lib/mock/sacred-place-detail';
 import type { SacredPlaceDetail } from '@/types/sacred-place-detail';
 import { useEffect, useState } from 'react';
 
@@ -15,10 +14,7 @@ interface UseSacredPlaceDetailResult {
 /**
  * 聖地情報詳細ページ用のデータを取得するフック。
  *
- * 実APIが失敗した場合は開発用の仮データにフォールバックする。
- * フォールバック自体は開発中の想定内動作のため、画面上にはエラーとして出さずconsole.warnのみ行う
- * （getMockSacredPlaceDetail は既知のIDでなくても必ず何らかのデータを返すため、
- * このフックが「見つからない」というエラーを返すことは基本的に無い）。
+ * 実APIだけをデータソースとし、失敗時は画面で扱えるエラー状態を返す。
  */
 export function useSacredPlaceDetail(id: string): UseSacredPlaceDetailResult {
   const [detail, setDetail] = useState<SacredPlaceDetail | null>(null);
@@ -31,17 +27,17 @@ export function useSacredPlaceDetail(id: string): UseSacredPlaceDetailResult {
     async function load() {
       setIsLoading(true);
       setErrorMessage(null);
+      setDetail(null);
 
       try {
         const result = await fetchSacredPlaceDetail(id);
         if (ignore) return;
         setDetail(result);
-      } catch {
+      } catch (error) {
         if (ignore) return;
-        console.warn(
-          `[useSacredPlaceDetail] 実APIが失敗したため開発用の仮データを使用しています: ${id}`,
+        setErrorMessage(
+          error instanceof Error ? error.message : '聖地情報の詳細取得に失敗しました。',
         );
-        setDetail(getMockSacredPlaceDetail(id));
       } finally {
         if (!ignore) setIsLoading(false);
       }
