@@ -110,14 +110,20 @@ export function SacredPlaceModal({ siteId, onClose }: SacredPlaceModalProps) {
                 className="relative mt-3 aspect-video w-full overflow-hidden rounded-lg"
                 data-testid="sacred-place-photo"
               >
-                <Image
-                  src={place.photoUrl}
-                  alt={place.name}
-                  fill
-                  unoptimized
-                  sizes="(min-width: 640px) 512px, 100vw"
-                  className="object-cover"
-                />
+                {place.photoUrl ? (
+                  <Image
+                    src={place.photoUrl}
+                    alt={place.name}
+                    fill
+                    unoptimized
+                    sizes="(min-width: 640px) 512px, 100vw"
+                    className="object-cover"
+                  />
+                ) : (
+                  <div className="bg-gray-scale/20 text-txt-main/60 flex h-full items-center justify-center text-sm">
+                    写真はありません
+                  </div>
+                )}
               </div>
 
               {/* 紹介文（sacred_sites.description） */}

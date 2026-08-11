@@ -24,21 +24,46 @@ export interface PackingItem {
   requiredLevel: string;
 }
 
+export interface SacredPlaceCategory {
+  id: string;
+  name: string;
+  sortOrder: number;
+}
+
+export interface RelatedMountain {
+  id: string;
+  name: string;
+  elevation: number;
+  difficulty: string | null;
+  recommendedSeason: string | null;
+}
+
+export interface SacredPlacePost {
+  id: string;
+  userId: string;
+  nickname: string;
+  photoUrl: string | null;
+  caption: string | null;
+  publishedAt: string;
+}
+
 /**
  * GET /api/sacred-places/:id/detail のレスポンス型。
  *
- * featuredPost（メイン写真・コメントボックス用）は別Issueで扱うため、このIssueのスコープでは含めていない。
+ * 聖地と関連山を分離した構造。山に属さない聖地ではmountainがnullになる。
  */
 export interface SacredPlaceDetail {
   id: string;
   name: string;
+  prefecture: string;
   /** sacred_sites.description。AI生成済みの紹介文 */
-  description: string;
-  /** お気に入り（#46）で使用。モーダル用APIと異なり、詳細ページのレスポンスにはmountainIdが含まれている */
-  mountainId: string | null;
-  weather: DailyWeather[];
+  description: string | null;
+  photoUrl: string | null;
+  category: SacredPlaceCategory;
+  annictWorkId: string | null;
+  mountain: RelatedMountain | null;
   /** 紐づく山のmountain_equipmentから取得した、あったほうが良い持ち物 */
   packingList: PackingItem[];
-  /** コミュニティページ自体への固定リンク。聖地単位の出し分けは無し */
-  communityUrl: string;
+  /** 論理削除されていない投稿（新しい順） */
+  posts: SacredPlacePost[];
 }

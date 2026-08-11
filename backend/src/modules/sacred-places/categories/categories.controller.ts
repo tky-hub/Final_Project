@@ -1,5 +1,7 @@
 import { Controller, Get } from '@nestjs/common';
+import { ApiOkResponse } from '@nestjs/swagger';
 import { PrismaService } from '../../../prisma/prisma.service';
+import { CategoryResponseDto } from '../dto/sacred-place-response.dto';
 
 /**
  * GET /api/categories（3-1節 #5）
@@ -11,8 +13,10 @@ export class CategoriesController {
   constructor(private readonly prisma: PrismaService) {}
 
   @Get()
+  @ApiOkResponse({ type: CategoryResponseDto, isArray: true })
   findAll() {
     return this.prisma.category.findMany({
+      select: { id: true, name: true, sortOrder: true },
       orderBy: { sortOrder: 'asc' },
     });
   }

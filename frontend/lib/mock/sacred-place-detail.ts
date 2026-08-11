@@ -2,6 +2,11 @@
 
 import type { DailyWeather, PackingItem, SacredPlaceDetail } from '@/types/sacred-place-detail';
 
+type MockSacredPlaceDetail = SacredPlaceDetail & {
+  weather: DailyWeather[];
+  communityUrl: string;
+};
+
 const WEATHER_PATTERNS: Array<{ label: string; icon: string }> = [
   { label: '晴れ', icon: '☀️' },
   { label: '晴れときどき曇り', icon: '🌤️' },
@@ -57,7 +62,7 @@ const MOCK_PACKING_LIST: PackingItem[] = [
  * 動作確認用の仮データ（GET /api/sacred-places/:id/detail 実装完了後に削除する）。
  * MainMap.tsx の DEV_MOCK_PINS と同じIDに、分かりやすい名前をつけたもの。
  */
-const NAMED_MOCK_DETAILS: Record<string, SacredPlaceDetail> = Object.fromEntries(
+const NAMED_MOCK_DETAILS: Record<string, MockSacredPlaceDetail> = Object.fromEntries(
   [
     ['dev-mock-tokyo', '確認用ピン（東京駅）'],
     ['dev-mock-onamiike', '確認用ピン（大浪池）'],
@@ -76,13 +81,24 @@ const NAMED_MOCK_DETAILS: Record<string, SacredPlaceDetail> = Object.fromEntries
     {
       id,
       name,
+      prefecture: '東京都',
       description:
         '動作確認用のダミー紹介文です。実際にはsacred_sites.description（AI生成済み）がここに表示されます。訪れる際の見どころや雰囲気を数文で紹介する想定です。',
-      mountainId: `mountain-${id}`,
+      photoUrl: null,
+      category: { id: 'mock-category', name: '動作確認用', sortOrder: 0 },
+      annictWorkId: null,
+      mountain: {
+        id: `mountain-${id}`,
+        name: '確認用の山',
+        elevation: 0,
+        difficulty: null,
+        recommendedSeason: null,
+      },
       weather: generateMockWeather(id),
       packingList: MOCK_PACKING_LIST,
+      posts: [],
       communityUrl: '/community',
-    } satisfies SacredPlaceDetail,
+    } satisfies MockSacredPlaceDetail,
   ]),
 );
 
@@ -90,7 +106,7 @@ const NAMED_MOCK_DETAILS: Record<string, SacredPlaceDetail> = Object.fromEntries
  * 聖地IDに対応する開発用の仮詳細データを返す。
  * 未知のIDでも「見つからない」として諦めず、そのID自体をseedにその場でデータを生成して返す。
  */
-export function getMockSacredPlaceDetail(id: string): SacredPlaceDetail {
+export function getMockSacredPlaceDetail(id: string): MockSacredPlaceDetail {
   const named = NAMED_MOCK_DETAILS[id];
   if (named) {
     return named;
@@ -99,11 +115,22 @@ export function getMockSacredPlaceDetail(id: string): SacredPlaceDetail {
   return {
     id,
     name: `確認用ピン（${id}）`,
+    prefecture: '東京都',
     description:
       '動作確認用のダミー紹介文です。実際にはsacred_sites.description（AI生成済み）がここに表示されます。',
-    mountainId: `mountain-${id}`,
+    photoUrl: null,
+    category: { id: 'mock-category', name: '動作確認用', sortOrder: 0 },
+    annictWorkId: null,
+    mountain: {
+      id: `mountain-${id}`,
+      name: '確認用の山',
+      elevation: 0,
+      difficulty: null,
+      recommendedSeason: null,
+    },
     weather: generateMockWeather(id),
     packingList: MOCK_PACKING_LIST,
+    posts: [],
     communityUrl: '/community',
   };
 }

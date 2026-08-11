@@ -95,19 +95,30 @@ describe('SacredPlacesService', () => {
     );
   });
 
-  it('④keywordを指定した場合、name・descriptionの部分一致で絞り込む', async () => {
+  it('④keywordを指定した場合、聖地・都道府県・山・作品情報を部分一致で検索する', async () => {
     prisma.sacredSite.findMany.mockResolvedValue([]);
 
     await service.findAll({ keyword: '神社' });
 
     expect(prisma.sacredSite.findMany).toHaveBeenCalledWith(
       expect.objectContaining({
-        where: {
-          OR: [
+        where: expect.objectContaining({
+          OR: expect.arrayContaining([
             { name: { contains: '神社', mode: 'insensitive' } },
-            { description: { contains: '神社', mode: 'insensitive' } },
-          ],
-        },
+            { prefecture: { contains: '神社', mode: 'insensitive' } },
+            { annictWorkId: { contains: '神社', mode: 'insensitive' } },
+            { mountain: { is: { name: { contains: '神社', mode: 'insensitive' } } } },
+            {
+              references: {
+                some: {
+                  OR: expect.arrayContaining([
+                    { title: { contains: '神社', mode: 'insensitive' } },
+                  ]),
+                },
+              },
+            },
+          ]),
+        }),
       }),
     );
   });
@@ -119,6 +130,7 @@ describe('SacredPlacesService', () => {
       prefecture: '京都府',
       thumbnailUrl: 'https://example.com/photo.jpg',
       description: '由来の説明文',
+      mountainId: 'mountain1',
       createdBy: null,
       posts: [{ id: 'post1', postedAt: new Date('2026-01-01') }],
     });
@@ -131,6 +143,7 @@ describe('SacredPlacesService', () => {
       prefecture: '京都府',
       photoUrl: 'https://example.com/photo.jpg',
       description: '由来の説明文',
+      mountainId: 'mountain1',
       latestPost: { id: 'post1', publishedAt: new Date('2026-01-01') },
       isSeed: true,
     });
@@ -144,29 +157,90 @@ describe('SacredPlacesService', () => {
     expect(result).toBeNull();
   });
 
-  it('⑦findDetail：mountainがある聖地では、packingListにequipmentSummaryが入る', async () => {
+  it('⑦findDetail：公開詳細契約に山・装備・未削除投稿をマッピングする', async () => {
     prisma.sacredSite.findUnique.mockResolvedValue({
       id: '1',
       name: '聖地A',
+      prefecture: '東京都',
       description: '由来の説明文',
-      mountain: { equipmentSummary: '登山靴・雨具が必要です' },
+      thumbnailUrl: 'https://example.com/place.jpg',
+      annictWorkId: '12345',
+      category: { id: 'category1', name: 'アニメ', sortOrder: 10 },
+      mountain: {
+        id: 'mountain1',
+        name: '高尾山',
+        elevation: 599,
+        difficulty: 'beginner',
+        recommendedSeason: '春・秋',
+        mountainEquipment: [{ requiredLevel: '必須', equipment: { name: '登山靴' } }],
+      },
+      posts: [
+        {
+          id: 'post1',
+          userId: 'user1',
+          photoUrl: 'https://example.com/post.jpg',
+          caption: 'よい景色でした',
+          postedAt: new Date('2026-01-01'),
+          user: { name: 'User One', profile: { nickname: '登山好き' } },
+        },
+      ],
     });
 
     const result = await service.findDetail('1');
 
-    expect(result?.packingList).toBe('登山靴・雨具が必要です');
+    expect(result).toEqual({
+      id: '1',
+      name: '聖地A',
+      prefecture: '東京都',
+      description: '由来の説明文',
+      photoUrl: 'https://example.com/place.jpg',
+      category: { id: 'category1', name: 'アニメ', sortOrder: 10 },
+      annictWorkId: '12345',
+      mountain: {
+        id: 'mountain1',
+        name: '高尾山',
+        elevation: 599,
+        difficulty: 'beginner',
+        recommendedSeason: '春・秋',
+      },
+      packingList: [{ equipmentName: '登山靴', requiredLevel: '必須' }],
+      posts: [
+        {
+          id: 'post1',
+          userId: 'user1',
+          nickname: '登山好き',
+          photoUrl: 'https://example.com/post.jpg',
+          caption: 'よい景色でした',
+          publishedAt: new Date('2026-01-01'),
+        },
+      ],
+    });
+
+    expect(prisma.sacredSite.findUnique).toHaveBeenCalledWith(
+      expect.objectContaining({
+        select: expect.objectContaining({
+          posts: expect.objectContaining({ where: { deletedAt: null } }),
+        }),
+      }),
+    );
   });
 
-  it('⑧findDetail：mountainがない聖地（NULL）では、packingListがnullになる', async () => {
+  it('⑧findDetail：山がない聖地ではmountainがnull、packingListが空配列になる', async () => {
     prisma.sacredSite.findUnique.mockResolvedValue({
       id: '2',
       name: '聖地B（山を伴わない）',
+      prefecture: '東京都',
       description: '由来の説明文',
+      thumbnailUrl: null,
+      annictWorkId: null,
+      category: { id: 'category1', name: 'その他', sortOrder: 10 },
       mountain: null,
+      posts: [],
     });
 
     const result = await service.findDetail('2');
 
-    expect(result?.packingList).toBeNull();
+    expect(result?.mountain).toBeNull();
+    expect(result?.packingList).toEqual([]);
   });
 });
