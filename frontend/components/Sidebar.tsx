@@ -13,6 +13,7 @@ export function Sidebar() {
   const [showAuthPrompt, setShowAuthPrompt] = useState(false);
 
   const isLoggedIn = !isPending && !!session;
+  const isAdmin = isLoggedIn && (session.user as { role?: string }).role === 'admin';
 
   const handlePostClick = () => {
     close();
@@ -79,6 +80,16 @@ export function Sidebar() {
                 コミュニティ
               </Link>
             </>
+          )}
+
+          {isAdmin && (
+            <Link
+              href="/admin/places"
+              onClick={close}
+              className="text-secondary rounded px-3 py-2 font-medium hover:bg-white/60"
+            >
+              山・聖地管理
+            </Link>
           )}
 
           <Link href="/contact" onClick={close} className="rounded px-3 py-2 hover:bg-white/60">
