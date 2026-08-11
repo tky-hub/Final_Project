@@ -101,7 +101,6 @@ model Session {
   @@map("session")
 }
 
-
 /// Better Auth自動生成（認証情報。パスワードはuserではなくaccountに保存）
 
 model Account {
@@ -125,7 +124,6 @@ model Account {
   @@map("account")
 }
 
-
 /// Better Auth自動生成（メール確認等のトークン管理）
 
 model Verification {
@@ -139,7 +137,6 @@ model Verification {
   @@index([identifier])
   @@map("verification")
 }
-
 
 /// 公開プロフィール情報（3-1-1参照。②担当）。認証の核(user)とは分離して管理
 
@@ -157,23 +154,22 @@ model UserProfile {
   @@map("user_profiles")
 }
 
-
 // ----------------------------------------------------------------------------
 // 決済（3-2参照）
 // ----------------------------------------------------------------------------
 
 /// Stripeサブスクの契約状態（②③統合版）
 model Subscription {
-  id                    String    @id @default(uuid())
-  userId                String    @map("user_id")
-  stripeSubscriptionId  String    @map("stripe_subscription_id")
-  paymentCustomerId     String    @map("payment_customer_id")
-  paymentMethodSummary  String?   @map("payment_method_summary")
-  plan                  String
-  status                String
-  currentPeriodEnd      DateTime? @map("current_period_end")
-  createdAt             DateTime  @default(now()) @map("created_at")
-  updatedAt             DateTime  @updatedAt @map("updated_at")
+  id                   String    @id @default(uuid())
+  userId               String    @map("user_id")
+  stripeSubscriptionId String    @map("stripe_subscription_id")
+  paymentCustomerId    String    @map("payment_customer_id")
+  paymentMethodSummary String?   @map("payment_method_summary")
+  plan                 String
+  status               String
+  currentPeriodEnd     DateTime? @map("current_period_end")
+  createdAt            DateTime  @default(now()) @map("created_at")
+  updatedAt            DateTime  @updatedAt @map("updated_at")
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
@@ -187,26 +183,29 @@ model Subscription {
 
 /// 山マスタ（ユーザーには見せない内部的なグルーピング単位。3-3参照）
 model Mountain {
-  id                 String   @id @default(uuid())
-  name               String
-  nameKana           String   @map("name_kana")
-  prefecture         String
-  elevation          Int
-  difficulty         String?
-  recommendedSeason  String?  @map("recommended_season")
-  latitude           Decimal  @db.Decimal(9, 6)
-  longitude          Decimal  @db.Decimal(9, 6)
+  id                String   @id @default(uuid())
+  name              String
+  nameKana          String   @map("name_kana")
+  prefecture        String
+  elevation         Int
+  difficulty        String?
+  recommendedSeason String?  @map("recommended_season")
+  latitude          Decimal  @db.Decimal(9, 6)
+  longitude         Decimal  @db.Decimal(9, 6)
   /// 気象庁天気予報APIの地域コード（要事前調査・登録）
-  jmaAreaCode        String?  @map("jma_area_code")
+  jmaAreaCode       String?  @map("jma_area_code")
   /// 【2026/07/23追加・④担当と合意】AIが`mountain_equipment`（装備品マスタ）を
   /// もとに整形した「持ち物リスト」の文章。同じ山であれば装備は基本共通という
   /// 判断から、聖地(sacred_sites)側ではなくmountains側に持たせる方針で確定
-  equipmentSummary   String?  @db.Text @map("equipment_summary")
-  createdAt          DateTime @default(now()) @map("created_at")
-  updatedAt          DateTime @updatedAt @map("updated_at")
+  equipmentSummary  String?  @map("equipment_summary") @db.Text
+  createdAt         DateTime @default(now()) @map("created_at")
+  updatedAt         DateTime @updatedAt @map("updated_at")
 
   sacredSites       SacredSite[]
   mountainEquipment MountainEquipment[]
+  searchAttributes  MountainSearchAttributes?
+  tags              MountainTag[]
+  references        MountainReference[]
   announcements     Announcement[]
   threads           Thread[]
   favoriteMountains FavoriteMountain[]
@@ -214,36 +213,109 @@ model Mountain {
   @@map("mountains")
 }
 
+/// AI推薦で使用する、山ごとの確認済み構造化属性（山と1対1）
+model MountainSearchAttributes {
+  mountainId            String   @id @map("mountain_id")
+  roundTripMinutes      Int?     @map("round_trip_minutes")
+  dayTripSuitable       Boolean? @map("day_trip_suitable")
+  publicTransportAccess String?  @map("public_transport_access") @db.VarChar(20)
+  publicTransportNotes  String?  @map("public_transport_notes") @db.VarChar(500)
+  sourceUrl             String   @map("source_url") @db.VarChar(2048)
+  verifiedAt            DateTime @map("verified_at")
+  createdAt             DateTime @default(now()) @map("created_at")
+  updatedAt             DateTime @updatedAt @map("updated_at")
+
+  mountain Mountain @relation(fields: [mountainId], references: [id], onDelete: Cascade)
+
+  @@index([dayTripSuitable, publicTransportAccess, roundTripMinutes])
+  @@map("mountain_search_attributes")
+}
+
+/// 山に紐づく公式・公的な参照元。登山情報と作品公式情報を混在させず複数保持する。
+model MountainReference {
+  id         String   @id @default(uuid())
+  mountainId String   @map("mountain_id")
+  sourceType String   @map("source_type") @db.VarChar(30)
+  title      String   @db.VarChar(200)
+  sourceUrl  String   @map("source_url") @db.VarChar(2048)
+  note       String?  @db.VarChar(500)
+  verifiedAt DateTime @map("verified_at")
+  createdAt  DateTime @default(now()) @map("created_at")
+  updatedAt  DateTime @updatedAt @map("updated_at")
+
+  mountain Mountain @relation(fields: [mountainId], references: [id], onDelete: Cascade)
+
+  @@unique([mountainId, sourceType, sourceUrl])
+  @@index([sourceType, mountainId])
+  @@map("mountain_references")
+}
+
+/// AI推薦で使用する確認済み特徴タグ。MVPでは紅葉と展望だけを許可する。
+model MountainTag {
+  mountainId String   @map("mountain_id")
+  tagCode    String   @map("tag_code") @db.VarChar(50)
+  sourceUrl  String   @map("source_url") @db.VarChar(2048)
+  verifiedAt DateTime @map("verified_at")
+  createdAt  DateTime @default(now()) @map("created_at")
+  updatedAt  DateTime @updatedAt @map("updated_at")
+
+  mountain Mountain @relation(fields: [mountainId], references: [id], onDelete: Cascade)
+
+  @@id([mountainId, tagCode])
+  @@index([tagCode, mountainId])
+  @@map("mountain_tags")
+}
+
 /// 聖地：物語を持つ個別スポット（ユーザーが直接触れる基本単位。3-4参照）
 model SacredSite {
-  id            String   @id @default(uuid())
-  mountainId    String?  @map("mountain_id")
-  name          String
-  categoryId    String   @map("category_id")
+  id           String   @id @default(uuid())
+  mountainId   String?  @map("mountain_id")
+  name         String
+  categoryId   String   @map("category_id")
   /// 由来・説明文（AI生成の紹介文もここに格納）
-  description   String?  @db.Text
+  description  String?  @db.Text
   /// Annict APIの作品ID（要確認）
-  annictWorkId  String?  @map("annict_work_id")
-  prefecture    String
-  latitude      Decimal  @db.Decimal(9, 6)
-  longitude     Decimal  @db.Decimal(9, 6)
+  annictWorkId String?  @map("annict_work_id")
+  prefecture   String
+  latitude     Decimal  @db.Decimal(9, 6)
+  longitude    Decimal  @db.Decimal(9, 6)
   /// 【2026/07/26追加・#58実装時に判明】一覧・モーダル表示用の代表写真URL。
   /// 運営がSeedデータ投入時に用意する想定（投稿写真とは別。投稿ゼロの
   /// 段階でも一覧に画像が表示されるようにするため）
-  thumbnailUrl  String?  @map("thumbnail_url")
-  createdBy     String?  @map("created_by")
-  createdAt     DateTime @default(now()) @map("created_at")
-  updatedAt     DateTime @updatedAt @map("updated_at")
+  thumbnailUrl String?  @map("thumbnail_url")
+  createdBy    String?  @map("created_by")
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
 
   mountain      Mountain?      @relation(fields: [mountainId], references: [id])
   category      Category       @relation(fields: [categoryId], references: [id])
   createdByUser User?          @relation("SacredSiteCreatedBy", fields: [createdBy], references: [id])
   posts         Post[]
   ambientSounds AmbientSound[]
+  references    SacredSiteReference[]
 
   @@index([mountainId])
   @@index([categoryId])
   @@map("sacred_sites")
+}
+
+/// 聖地に紐づく作品公式ページなどの参照元。
+model SacredSiteReference {
+  id         String   @id @default(uuid())
+  siteId     String   @map("site_id")
+  sourceType String   @map("source_type") @db.VarChar(30)
+  title      String   @db.VarChar(200)
+  sourceUrl  String   @map("source_url") @db.VarChar(2048)
+  note       String?  @db.VarChar(500)
+  verifiedAt DateTime @map("verified_at")
+  createdAt  DateTime @default(now()) @map("created_at")
+  updatedAt  DateTime @updatedAt @map("updated_at")
+
+  site SacredSite @relation(fields: [siteId], references: [id], onDelete: Cascade)
+
+  @@unique([siteId, sourceType, sourceUrl])
+  @@index([sourceType, siteId])
+  @@map("sacred_site_references")
 }
 
 /// 装備品マスタ（3-5参照）
@@ -270,11 +342,11 @@ model Category {
 
 /// 中間テーブル：山ごとの推奨装備とそのレベル（3-7参照）
 model MountainEquipment {
-  id             String @id @default(uuid())
-  mountainId     String @map("mountain_id")
-  equipmentId    String @map("equipment_id")
+  id            String @id @default(uuid())
+  mountainId    String @map("mountain_id")
+  equipmentId   String @map("equipment_id")
   /// 必須／推奨／あると安心
-  requiredLevel  String @map("required_level")
+  requiredLevel String @map("required_level")
 
   mountain  Mountain  @relation(fields: [mountainId], references: [id], onDelete: Cascade)
   equipment Equipment @relation(fields: [equipmentId], references: [id], onDelete: Cascade)
@@ -377,7 +449,6 @@ model Thread {
   @@map("threads")
 }
 
-
 /// コミュニティ・コメント（子）。旧posts.comments(post_idベース)から置き換え済み（3-11参照）
 
 model Comment {
@@ -398,7 +469,6 @@ model Comment {
   @@index([userId])
   @@map("comments")
 }
-
 
 // ----------------------------------------------------------------------------
 // お気に入り
@@ -426,7 +496,6 @@ model FavoriteMountain {
 /// 通報（②担当実装、テーブル設計は③）。target_idはthreads/commentsを指す
 /// ポリモーフィック関連のため、意図的にDBレベルのFK制約を付けていない
 /// （②設計書の注記と同じ判断）。
-
 
 model Report {
   id             String   @id @default(uuid())
