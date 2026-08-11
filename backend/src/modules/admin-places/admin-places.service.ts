@@ -146,24 +146,35 @@ export class AdminPlacesService {
   }
 
   async updateMountain(id: string, dto: UpdateMountainDto) {
-    const [existing, duplicateCandidates] = await Promise.all([
-      this.prisma.mountain.findUnique({ where: { id }, select: { id: true } }),
-      this.findDuplicateMountains(dto, id),
-    ]);
+    const existing = await this.prisma.mountain.findUnique({
+      where: { id },
+      select: {
+        id: true,
+        name: true,
+        prefecture: true,
+        latitude: true,
+        longitude: true,
+      },
+    });
     if (!existing) {
       throw AppException.notFound('山が見つかりません');
     }
 
-    const { searchAttributes, featureTags, ...mountainData } = dto;
+    const duplicateCandidates = await this.findDuplicateMountains(
+      {
+        name: dto.name ?? existing.name,
+        prefecture: dto.prefecture ?? existing.prefecture,
+        latitude: dto.latitude ?? Number(existing.latitude),
+        longitude: dto.longitude ?? Number(existing.longitude),
+      },
+      id,
+    );
+    const { searchAttributes, featureTags } = dto;
     const tagCodes = featureTags.map((tag) => tag.tagCode);
     const mountain = await this.prisma.$transaction(async (tx) => {
       await tx.mountain.update({
         where: { id },
-        data: {
-          ...mountainData,
-          difficulty: mountainData.difficulty ?? null,
-          recommendedSeason: mountainData.recommendedSeason ?? null,
-        },
+        data: this.toMountainUpdateData(dto),
       });
 
       await tx.mountainSearchAttributes.upsert({
@@ -251,45 +262,59 @@ export class AdminPlacesService {
   }
 
   async updateSacredPlace(id: string, dto: UpdateSacredPlaceDto) {
-    const [existing] = await Promise.all([
-      this.prisma.sacredSite.findUnique({
-        where: { id },
-        select: { id: true },
-      }),
-      this.assertSacredPlaceForeignKeys(dto.categoryId, dto.mountainId),
-    ]);
+    const existing = await this.prisma.sacredSite.findUnique({
+      where: { id },
+      select: {
+        id: true,
+        name: true,
+        prefecture: true,
+        latitude: true,
+        longitude: true,
+      },
+    });
     if (!existing) {
       throw AppException.notFound('聖地が見つかりません');
     }
 
-    const duplicateCandidates = await this.findDuplicateSacredPlaces(dto, id);
+    await this.assertSacredPlaceForeignKeys(dto.categoryId, dto.mountainId);
+    const duplicateCandidates = await this.findDuplicateSacredPlaces(
+      {
+        name: dto.name ?? existing.name,
+        prefecture: dto.prefecture ?? existing.prefecture,
+        latitude: dto.latitude ?? Number(existing.latitude),
+        longitude: dto.longitude ?? Number(existing.longitude),
+      },
+      id,
+    );
     const sacredPlace = await this.prisma.sacredSite.update({
       where: { id },
-      data: this.toSacredPlaceData(dto),
+      data: this.toSacredPlaceUpdateData(dto),
       select: sacredPlaceSelect,
     });
 
     return this.withDuplicateWarning(this.mapSacredPlace(sacredPlace), duplicateCandidates);
   }
 
-  private async assertSacredPlaceForeignKeys(categoryId: string, mountainId?: string | null) {
+  private async assertSacredPlaceForeignKeys(categoryId?: string, mountainId?: string | null) {
     const [category, mountain] = await Promise.all([
-      this.prisma.category.findUnique({
-        where: { id: categoryId },
-        select: { id: true },
-      }),
+      categoryId === undefined
+        ? Promise.resolve(undefined)
+        : this.prisma.category.findUnique({
+            where: { id: categoryId },
+            select: { id: true },
+          }),
       mountainId
         ? this.prisma.mountain.findUnique({
             where: { id: mountainId },
             select: { id: true },
           })
-        : Promise.resolve(null),
+        : Promise.resolve(undefined),
     ]);
 
-    if (!category) {
+    if (categoryId !== undefined && !category) {
       throw AppException.notFound('カテゴリが見つかりません');
     }
-    if (mountainId && !mountain) {
+    if (mountainId !== undefined && mountainId !== null && !mountain) {
       throw AppException.notFound('関連する山が見つかりません');
     }
   }
@@ -386,6 +411,33 @@ export class AdminPlacesService {
       latitude: dto.latitude,
       longitude: dto.longitude,
       thumbnailUrl: dto.thumbnailUrl ?? null,
+    };
+  }
+
+  private toMountainUpdateData(dto: UpdateMountainDto) {
+    return {
+      ...(dto.name !== undefined ? { name: dto.name } : {}),
+      ...(dto.nameKana !== undefined ? { nameKana: dto.nameKana } : {}),
+      ...(dto.prefecture !== undefined ? { prefecture: dto.prefecture } : {}),
+      ...(dto.elevation !== undefined ? { elevation: dto.elevation } : {}),
+      ...(dto.difficulty !== undefined ? { difficulty: dto.difficulty } : {}),
+      ...(dto.recommendedSeason !== undefined ? { recommendedSeason: dto.recommendedSeason } : {}),
+      ...(dto.latitude !== undefined ? { latitude: dto.latitude } : {}),
+      ...(dto.longitude !== undefined ? { longitude: dto.longitude } : {}),
+    };
+  }
+
+  private toSacredPlaceUpdateData(dto: UpdateSacredPlaceDto) {
+    return {
+      ...(dto.name !== undefined ? { name: dto.name } : {}),
+      ...(dto.prefecture !== undefined ? { prefecture: dto.prefecture } : {}),
+      ...(dto.categoryId !== undefined ? { categoryId: dto.categoryId } : {}),
+      ...(dto.mountainId !== undefined ? { mountainId: dto.mountainId } : {}),
+      ...(dto.description !== undefined ? { description: dto.description } : {}),
+      ...(dto.annictWorkId !== undefined ? { annictWorkId: dto.annictWorkId } : {}),
+      ...(dto.latitude !== undefined ? { latitude: dto.latitude } : {}),
+      ...(dto.longitude !== undefined ? { longitude: dto.longitude } : {}),
+      ...(dto.thumbnailUrl !== undefined ? { thumbnailUrl: dto.thumbnailUrl } : {}),
     };
   }
 

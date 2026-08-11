@@ -1,7 +1,7 @@
 import { plainToInstance } from 'class-transformer';
 import { validate } from 'class-validator';
-import { CreateMountainDto } from './mountain-write.dto';
-import { CreateSacredPlaceDto } from './sacred-place-write.dto';
+import { CreateMountainDto, UpdateMountainDto } from './mountain-write.dto';
+import { CreateSacredPlaceDto, UpdateSacredPlaceDto } from './sacred-place-write.dto';
 
 const pastDate = '2026-08-10T00:00:00.000Z';
 
@@ -48,6 +48,34 @@ describe('admin places DTOs', () => {
     expect(errors.map((error) => error.property)).toEqual(
       expect.arrayContaining(['searchAttributes', 'featureTags']),
     );
+  });
+
+  it('accepts a partial mountain update while keeping attributes and tags required', async () => {
+    const input = validMountain();
+    const dto = plainToInstance(UpdateMountainDto, {
+      name: '高尾山（更新）',
+      searchAttributes: input.searchAttributes,
+      featureTags: [],
+    });
+
+    await expect(validate(dto)).resolves.toHaveLength(0);
+  });
+
+  it('rejects a mountain update without search attributes or featureTags', async () => {
+    const errors = await validate(plainToInstance(UpdateMountainDto, { name: '高尾山（更新）' }));
+
+    expect(errors.map((error) => error.property)).toEqual(
+      expect.arrayContaining(['searchAttributes', 'featureTags']),
+    );
+  });
+
+  it('accepts a partial sacred-place update and explicit null clearing', async () => {
+    const dto = plainToInstance(UpdateSacredPlaceDto, {
+      description: null,
+      mountainId: null,
+    });
+
+    await expect(validate(dto)).resolves.toHaveLength(0);
   });
 
   it('rejects out-of-range route time, unsupported transport and future verification', async () => {

@@ -1,4 +1,5 @@
 import { Transform, Type } from 'class-transformer';
+import { PartialType } from '@nestjs/swagger';
 import {
   IsNotEmpty,
   IsNumber,
@@ -74,4 +75,4 @@ export class SacredPlaceWriteDto {
 
 export class CreateSacredPlaceDto extends SacredPlaceWriteDto {}
 
-export class UpdateSacredPlaceDto extends SacredPlaceWriteDto {}
+export class UpdateSacredPlaceDto extends PartialType(SacredPlaceWriteDto) {}

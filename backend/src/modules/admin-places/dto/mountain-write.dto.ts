@@ -1,4 +1,5 @@
 import { Transform, Type } from 'class-transformer';
+import { OmitType, PartialType } from '@nestjs/swagger';
 import {
   ArrayUnique,
   IsArray,
@@ -141,4 +142,18 @@ export class MountainWriteDto {
 
 export class CreateMountainDto extends MountainWriteDto {}
 
-export class UpdateMountainDto extends MountainWriteDto {}
+export class UpdateMountainDto extends PartialType(
+  OmitType(MountainWriteDto, ['searchAttributes', 'featureTags'] as const),
+) {
+  @IsDefined()
+  @ValidateNested()
+  @Type(() => MountainSearchAttributesDto)
+  searchAttributes!: MountainSearchAttributesDto;
+
+  @IsDefined()
+  @IsArray()
+  @ArrayUnique((tag: MountainFeatureTagDto) => tag.tagCode)
+  @ValidateNested({ each: true })
+  @Type(() => MountainFeatureTagDto)
+  featureTags!: MountainFeatureTagDto[];
+}

@@ -1,7 +1,7 @@
 import { AppException } from '../../common/exceptions/app-exception';
 import { PrismaService } from '../../prisma/prisma.service';
 import { AdminPlacesService } from './admin-places.service';
-import { CreateMountainDto } from './dto/mountain-write.dto';
+import { CreateMountainDto, UpdateMountainDto } from './dto/mountain-write.dto';
 import { CreateSacredPlaceDto } from './dto/sacred-place-write.dto';
 
 const createdAt = new Date('2026-08-01T00:00:00.000Z');
@@ -64,6 +64,25 @@ function mountainRecord() {
       },
     ],
     _count: { sacredSites: 1 },
+  };
+}
+
+function sacredPlaceRecord() {
+  return {
+    id: '40000000-0000-4000-8000-000000000001',
+    name: '聖地',
+    prefecture: '東京都',
+    categoryId: '30000000-0000-4000-8000-000000000001',
+    mountainId: mountainRecord().id,
+    description: '紹介文',
+    annictWorkId: null,
+    latitude: 35.6,
+    longitude: 139.2,
+    thumbnailUrl: null,
+    createdAt,
+    updatedAt: createdAt,
+    category: { id: '30000000-0000-4000-8000-000000000001', name: 'アニメ' },
+    mountain: { id: mountainRecord().id, name: '高尾山' },
   };
 }
 
@@ -174,13 +193,22 @@ describe('AdminPlacesService', () => {
   });
 
   it('updates mountain data and deletes tag rows that are no longer selected', async () => {
-    prisma.mountain.findUnique.mockResolvedValue({ id: mountainRecord().id });
+    prisma.mountain.findUnique.mockResolvedValue(mountainRecord());
     prisma.mountain.findMany.mockResolvedValue([]);
     tx.mountain.findUniqueOrThrow.mockResolvedValue(mountainRecord());
+    const fullDto = mountainDto();
+    const dto: UpdateMountainDto = {
+      name: '高尾山（更新）',
+      searchAttributes: fullDto.searchAttributes,
+      featureTags: fullDto.featureTags,
+    };
 
-    await service.updateMountain(mountainRecord().id, mountainDto());
+    await service.updateMountain(mountainRecord().id, dto);
 
-    expect(tx.mountain.update).toHaveBeenCalled();
+    expect(tx.mountain.update).toHaveBeenCalledWith({
+      where: { id: mountainRecord().id },
+      data: { name: '高尾山（更新）' },
+    });
     expect(tx.mountainSearchAttributes.upsert).toHaveBeenCalled();
     expect(tx.mountainTag.deleteMany).toHaveBeenCalledWith({
       where: {
@@ -201,7 +229,7 @@ describe('AdminPlacesService', () => {
   });
 
   it('deletes all mountain tags when featureTags is empty', async () => {
-    prisma.mountain.findUnique.mockResolvedValue({ id: mountainRecord().id });
+    prisma.mountain.findUnique.mockResolvedValue(mountainRecord());
     prisma.mountain.findMany.mockResolvedValue([]);
     tx.mountain.findUniqueOrThrow.mockResolvedValue({
       ...mountainRecord(),
@@ -231,6 +259,31 @@ describe('AdminPlacesService', () => {
 
     await expect(service.createSacredPlace(dto)).rejects.toBeInstanceOf(AppException);
     expect(prisma.sacredSite.create).not.toHaveBeenCalled();
+  });
+
+  it('updates only supplied sacred-place fields and treats null as an explicit clear', async () => {
+    prisma.sacredSite.findUnique.mockResolvedValue(sacredPlaceRecord());
+    prisma.sacredSite.findMany.mockResolvedValue([]);
+    prisma.sacredSite.update.mockResolvedValue({
+      ...sacredPlaceRecord(),
+      mountainId: null,
+      mountain: null,
+      description: null,
+    });
+
+    await service.updateSacredPlace(sacredPlaceRecord().id, {
+      mountainId: null,
+      description: null,
+    });
+
+    expect(prisma.category.findUnique).not.toHaveBeenCalled();
+    expect(prisma.mountain.findUnique).not.toHaveBeenCalled();
+    expect(prisma.sacredSite.update).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { id: sacredPlaceRecord().id },
+        data: { mountainId: null, description: null },
+      }),
+    );
   });
 
   it('rejects updates for a mountain that does not exist', async () => {
