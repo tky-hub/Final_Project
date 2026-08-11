@@ -13,7 +13,7 @@ interface UseSacredPlaceSummaryResult {
 
 /**
  * 指定した聖地IDのモーダル用サマリー情報を取得するフック。
- * 取得に失敗した場合は仮データへフォールバックせず、エラーを返す。
+ * 実APIだけをデータソースとし、取得失敗時は画面で扱えるエラー状態を返す。
  * idがnull（モーダル非表示中）の場合は取得を行わない。
  */
 export function useSacredPlaceSummary(id: string | null): UseSacredPlaceSummaryResult {
@@ -31,6 +31,7 @@ export function useSacredPlaceSummary(id: string | null): UseSacredPlaceSummaryR
     async function load(placeId: string) {
       setIsLoading(true);
       setErrorMessage(null);
+      setPlace(null);
 
       try {
         const result = await fetchSacredPlaceSummary(placeId);
@@ -38,7 +39,6 @@ export function useSacredPlaceSummary(id: string | null): UseSacredPlaceSummaryR
         setPlace(result);
       } catch {
         if (ignore) return;
-        setPlace(null);
         setErrorMessage('聖地情報の取得に失敗しました。時間をおいて再度お試しください。');
       } finally {
         if (!ignore) setIsLoading(false);

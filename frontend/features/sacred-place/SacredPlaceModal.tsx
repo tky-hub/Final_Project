@@ -3,9 +3,9 @@
 
 import { AuthPromptModal } from '@/components/auth/AuthPromptModal';
 import { FavoriteButton } from '@/components/favorites/FavoriteButton';
+import { SacredPlacePhoto } from '@/features/sacred-place/SacredPlacePhoto';
 import { useIsMember } from '@/hooks/useIsMember';
 import { useSacredPlaceSummary } from '@/hooks/useSacredPlaceSummary';
-import Image from 'next/image';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
@@ -104,26 +104,12 @@ export function SacredPlaceModal({ siteId, onClose }: SacredPlaceModalProps) {
                 <FavoriteButton />
               </div>
 
-              {/* 写真（この聖地に紐づく最新投稿の写真。シード優先の場合はシードの写真）
-                  unoptimized: モックデータがdata URIのため。実写真（S3等）に差し替わり次第外す */}
+              {/* 写真（URLがnullの場合は画像なし状態を表示） */}
               <div
                 className="relative mt-3 aspect-video w-full overflow-hidden rounded-lg"
                 data-testid="sacred-place-photo"
               >
-                {place.photoUrl ? (
-                  <Image
-                    src={place.photoUrl}
-                    alt={place.name}
-                    fill
-                    unoptimized
-                    sizes="(min-width: 640px) 512px, 100vw"
-                    className="object-cover"
-                  />
-                ) : (
-                  <div className="bg-gray-scale/20 text-txt-main/60 flex h-full items-center justify-center text-sm">
-                    写真はありません
-                  </div>
-                )}
+                <SacredPlacePhoto src={place.photoUrl} alt={place.name} />
               </div>
 
               {/* 紹介文（sacred_sites.description） */}
@@ -131,7 +117,7 @@ export function SacredPlaceModal({ siteId, onClose }: SacredPlaceModalProps) {
                 className="text-txt-main/90 mt-3 text-sm leading-relaxed"
                 data-testid="sacred-place-description"
               >
-                {place.description}
+                {place.description ?? '紹介文は準備中です。'}
               </p>
 
               {/* 最新投稿。シードデータがある場合はシードを優先表示 */}

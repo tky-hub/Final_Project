@@ -13,12 +13,17 @@ interface PackingListProps {
  */
 export function PackingList({ items }: PackingListProps) {
   if (items.length === 0) {
-    return null;
+    return (
+      <section aria-label="あったほうが良い持ち物" data-testid="packing-list-section">
+        <h2 className="text-txt-main text-lg font-bold">あったほうが良い持ち物</h2>
+        <p className="text-txt-main/60 mt-2 text-sm">この聖地の装備品情報は登録されていません。</p>
+      </section>
+    );
   }
 
   return (
     <section aria-label="あったほうが良い持ち物" data-testid="packing-list-section">
-      <h2 className="text-txt-main text-sm font-bold">あったほうが良い持ち物</h2>
+      <h2 className="text-txt-main text-lg font-bold">あったほうが良い持ち物</h2>
       <ul className="mt-2 flex flex-wrap gap-2" data-testid="packing-list">
         {items.map((item) => (
           <li

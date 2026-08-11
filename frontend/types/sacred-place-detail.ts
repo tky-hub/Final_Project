@@ -1,20 +1,6 @@
 // frontend/types/sacred-place-detail.ts
 
 /**
- * 天気予報1日分のデータ。
- */
-export interface DailyWeather {
-  date: string;
-  weatherLabel: string;
-  weatherIcon: string;
-  tempMax: number;
-  tempMin: number;
-  precipitationProbability: number;
-  windSpeed: number;
-  windDirection: string;
-}
-
-/**
  * あったほうが良い持ち物1件分。
  * mountain_equipment（equipment × required_level）に対応。聖地単位ではなく山単位のマスタデータ。
  */

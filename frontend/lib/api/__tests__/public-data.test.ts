@@ -1,5 +1,9 @@
 import { fetchCategories } from '@/lib/api/categories';
-import { fetchSacredPlaces } from '@/lib/api/sacred-places';
+import {
+  fetchSacredPlaceDetail,
+  fetchSacredPlaceSummary,
+  fetchSacredPlaces,
+} from '@/lib/api/sacred-places';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 describe('public data API client', () => {
@@ -31,5 +35,32 @@ describe('public data API client', () => {
       '/api/sacred-places?category=10000000-0000-4000-8000-000000000001&keyword=%E9%AB%98%E5%B0%BE%E5%B1%B1',
       { cache: 'no-store' },
     );
+  });
+
+  it('モーダル用サマリーをバックエンドAPIから取得する', async () => {
+    const summary = { id: 'site/1', name: '高尾山' };
+    const fetchMock = vi.fn().mockResolvedValue({ ok: true, json: async () => summary });
+    vi.stubGlobal('fetch', fetchMock);
+
+    await expect(fetchSacredPlaceSummary('site/1')).resolves.toBe(summary);
+    expect(fetchMock).toHaveBeenCalledWith('/api/sacred-places/site%2F1', {
+      cache: 'no-store',
+    });
+  });
+
+  it('詳細画面用データをバックエンドAPIから取得し、nullレスポンスはエラーにする', async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce({ ok: true, json: async () => ({ id: 'site-1' }) })
+      .mockResolvedValueOnce({ ok: true, json: async () => null });
+    vi.stubGlobal('fetch', fetchMock);
+
+    await expect(fetchSacredPlaceDetail('site-1')).resolves.toEqual({ id: 'site-1' });
+    await expect(fetchSacredPlaceDetail('missing')).rejects.toThrow(
+      '聖地情報が見つかりませんでした。',
+    );
+    expect(fetchMock).toHaveBeenNthCalledWith(1, '/api/sacred-places/site-1/detail', {
+      cache: 'no-store',
+    });
   });
 });
