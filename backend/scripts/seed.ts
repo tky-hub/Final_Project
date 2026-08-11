@@ -14,92 +14,98 @@ async function main(): Promise<void> {
   });
 
   try {
-    await prisma.$transaction(async (tx) => {
-      for (const category of seedData.categories) {
-        await tx.category.upsert({
-          where: { id: category.id },
-          create: category,
-          update: { name: category.name, sortOrder: category.sortOrder },
-        });
-      }
-
-      for (const mountain of seedData.mountains) {
-        const { searchAttributes, tags, ...mountainData } = mountain;
-        await tx.mountain.upsert({
-          where: { id: mountain.id },
-          create: mountainData,
-          update: mountainData,
-        });
-        await tx.mountainSearchAttributes.upsert({
-          where: { mountainId: mountain.id },
-          create: {
-            mountainId: mountain.id,
-            ...searchAttributes,
-            verifiedAt: new Date(searchAttributes.verifiedAt),
-          },
-          update: {
-            ...searchAttributes,
-            verifiedAt: new Date(searchAttributes.verifiedAt),
-          },
-        });
-
-        await tx.mountainTag.deleteMany({
-          where: {
-            mountainId: mountain.id,
-            tagCode: { notIn: tags.map((tag) => tag.tagCode) },
-          },
-        });
-        for (const tag of tags) {
-          const tagData = { ...tag, verifiedAt: new Date(tag.verifiedAt) };
-          await tx.mountainTag.upsert({
-            where: { mountainId_tagCode: { mountainId: mountain.id, tagCode: tag.tagCode } },
-            create: { mountainId: mountain.id, ...tagData },
-            update: tagData,
+    await prisma.$transaction(
+      async (tx) => {
+        for (const category of seedData.categories) {
+          await tx.category.upsert({
+            where: { id: category.id },
+            create: category,
+            update: { name: category.name, sortOrder: category.sortOrder },
           });
         }
-      }
 
-      for (const site of seedData.sacredSites) {
-        await tx.sacredSite.upsert({ where: { id: site.id }, create: site, update: site });
-      }
-      for (const reference of seedData.mountainReferences) {
-        const data = { ...reference, verifiedAt: new Date(reference.verifiedAt) };
-        await tx.mountainReference.upsert({
-          where: { id: reference.id },
-          create: data,
-          update: data,
-        });
-      }
-      for (const reference of seedData.sacredSiteReferences) {
-        const data = { ...reference, verifiedAt: new Date(reference.verifiedAt) };
-        await tx.sacredSiteReference.upsert({
-          where: { id: reference.id },
-          create: data,
-          update: data,
-        });
-      }
-      for (const equipment of seedData.equipment) {
-        await tx.equipment.upsert({
-          where: { id: equipment.id },
-          create: equipment,
-          update: { name: equipment.name, icon: equipment.icon },
-        });
-      }
-      for (const item of seedData.mountainEquipment) {
-        await tx.mountainEquipment.upsert({ where: { id: item.id }, create: item, update: item });
-      }
-      for (const announcement of seedData.announcements) {
-        const announcementData = {
-          ...announcement,
-          publishedAt: new Date(announcement.publishedAt),
-        };
-        await tx.announcement.upsert({
-          where: { id: announcement.id },
-          create: announcementData,
-          update: announcementData,
-        });
-      }
-    });
+        for (const mountain of seedData.mountains) {
+          const { searchAttributes, tags, ...mountainData } = mountain;
+          await tx.mountain.upsert({
+            where: { id: mountain.id },
+            create: mountainData,
+            update: mountainData,
+          });
+          await tx.mountainSearchAttributes.upsert({
+            where: { mountainId: mountain.id },
+            create: {
+              mountainId: mountain.id,
+              ...searchAttributes,
+              verifiedAt: new Date(searchAttributes.verifiedAt),
+            },
+            update: {
+              ...searchAttributes,
+              verifiedAt: new Date(searchAttributes.verifiedAt),
+            },
+          });
+
+          await tx.mountainTag.deleteMany({
+            where: {
+              mountainId: mountain.id,
+              tagCode: { notIn: tags.map((tag) => tag.tagCode) },
+            },
+          });
+          for (const tag of tags) {
+            const tagData = { ...tag, verifiedAt: new Date(tag.verifiedAt) };
+            await tx.mountainTag.upsert({
+              where: { mountainId_tagCode: { mountainId: mountain.id, tagCode: tag.tagCode } },
+              create: { mountainId: mountain.id, ...tagData },
+              update: tagData,
+            });
+          }
+        }
+
+        for (const site of seedData.sacredSites) {
+          await tx.sacredSite.upsert({ where: { id: site.id }, create: site, update: site });
+        }
+        for (const reference of seedData.mountainReferences) {
+          const data = { ...reference, verifiedAt: new Date(reference.verifiedAt) };
+          await tx.mountainReference.upsert({
+            where: { id: reference.id },
+            create: data,
+            update: data,
+          });
+        }
+        for (const reference of seedData.sacredSiteReferences) {
+          const data = { ...reference, verifiedAt: new Date(reference.verifiedAt) };
+          await tx.sacredSiteReference.upsert({
+            where: { id: reference.id },
+            create: data,
+            update: data,
+          });
+        }
+        for (const equipment of seedData.equipment) {
+          await tx.equipment.upsert({
+            where: { id: equipment.id },
+            create: equipment,
+            update: { name: equipment.name, icon: equipment.icon },
+          });
+        }
+        for (const item of seedData.mountainEquipment) {
+          await tx.mountainEquipment.upsert({ where: { id: item.id }, create: item, update: item });
+        }
+        for (const announcement of seedData.announcements) {
+          const announcementData = {
+            ...announcement,
+            publishedAt: new Date(announcement.publishedAt),
+          };
+          await tx.announcement.upsert({
+            where: { id: announcement.id },
+            create: announcementData,
+            update: announcementData,
+          });
+        }
+      },
+      {
+        // MVPデータ全件を直列upsertするため、Prisma既定の5秒では環境によって不足する。
+        timeout: 30_000,
+      },
+    );
 
     console.log(
       `Seed completed: ${seedData.mountains.length} mountains, ${seedData.sacredSites.length} sacred sites.`,

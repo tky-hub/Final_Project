@@ -1,4 +1,5 @@
 import { IsOptional, IsString } from 'class-validator';
+import { ApiPropertyOptional } from '@nestjs/swagger';
 
 /**
  * GET /api/sacred-places のクエリパラメータ
@@ -10,6 +11,7 @@ export class FindSacredPlacesQueryDto {
    */
   @IsOptional()
   @IsString()
+  @ApiPropertyOptional({ description: 'categories.id。GET /api/categories で取得したIDを指定する' })
   category?: string;
 
   /**
@@ -17,5 +19,8 @@ export class FindSacredPlacesQueryDto {
    */
   @IsOptional()
   @IsString()
+  @ApiPropertyOptional({
+    description: '聖地名、都道府県、紹介文、山名、カテゴリ名、Annict作品ID・作品参照情報を検索する',
+  })
   keyword?: string;
 }

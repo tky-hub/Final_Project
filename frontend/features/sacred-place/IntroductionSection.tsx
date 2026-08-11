@@ -5,7 +5,7 @@ import { FavoriteButton } from '@/components/favorites/FavoriteButton';
 
 interface IntroductionSectionProps {
   name: string;
-  description: string;
+  description: string | null;
 }
 
 /**
@@ -29,7 +29,7 @@ export function IntroductionSection({ name, description }: IntroductionSectionPr
         className="text-txt-main/90 mt-3 text-sm leading-relaxed"
         data-testid="sacred-place-description"
       >
-        {description}
+        {description ?? '紹介文は準備中です。'}
       </p>
     </section>
   );

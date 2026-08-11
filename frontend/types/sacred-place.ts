@@ -10,6 +10,8 @@ export type SacredPlace = {
   lat: number;
   lng: number;
   thumbnailUrl: string | null;
+  categoryId: string;
+  mountainId: string | null;
   isSeed: boolean;
   authorId: string | null;
 };
@@ -18,15 +20,15 @@ export type SacredPlace = {
  * 聖地情報プレビュー（モーダル）用の詳細情報。
  * GET /api/sacred-places/:id に対応する。
  *
- * 注意: mountainId を含まない。お気に入り（favorite_mountains）は山単位のため、
- * お気に入りボタン実装（#46）時にAPIレスポンスへのmountainId追加が必要になる。
+ * お気に入り（favorite_mountains）は山単位のため、mountainIdはnull許容で返す。
  */
 export type SacredPlaceSummary = {
   id: string;
   name: string;
   prefecture: string;
-  photoUrl: string;
-  description: string;
+  photoUrl: string | null;
+  description: string | null;
+  mountainId: string | null;
   latestPost: { id: string; publishedAt: string } | null;
   isSeed: boolean;
 };

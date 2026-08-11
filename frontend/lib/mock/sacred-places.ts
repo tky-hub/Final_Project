@@ -15,7 +15,7 @@ function mockPhoto(label: string, color: string): string {
  * 動作確認用の仮データ（GET /api/sacred-places/:id 実装完了後に削除する）。
  * キーは MainMap.tsx の DEV_MOCK_PINS と揃えている。
  */
-export const DEV_MOCK_SACRED_PLACES: Record<string, SacredPlaceSummary> = {
+const DEV_MOCK_SACRED_PLACE_DATA: Record<string, Omit<SacredPlaceSummary, 'mountainId'>> = {
   'dev-mock-tokyo': {
     id: 'dev-mock-tokyo',
     name: '確認用ピン（東京駅）',
@@ -125,3 +125,10 @@ export const DEV_MOCK_SACRED_PLACES: Record<string, SacredPlaceSummary> = {
     isSeed: true,
   },
 };
+
+export const DEV_MOCK_SACRED_PLACES: Record<string, SacredPlaceSummary> = Object.fromEntries(
+  Object.entries(DEV_MOCK_SACRED_PLACE_DATA).map(([id, place]) => [
+    id,
+    { ...place, mountainId: `mountain-${id}` },
+  ]),
+);

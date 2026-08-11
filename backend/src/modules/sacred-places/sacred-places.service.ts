@@ -17,6 +17,20 @@ export class SacredPlacesService {
             OR: [
               { name: { contains: keyword, mode: 'insensitive' } },
               { description: { contains: keyword, mode: 'insensitive' } },
+              { prefecture: { contains: keyword, mode: 'insensitive' } },
+              { annictWorkId: { contains: keyword, mode: 'insensitive' } },
+              { mountain: { is: { name: { contains: keyword, mode: 'insensitive' } } } },
+              { category: { is: { name: { contains: keyword, mode: 'insensitive' } } } },
+              {
+                references: {
+                  some: {
+                    OR: [
+                      { title: { contains: keyword, mode: 'insensitive' } },
+                      { note: { contains: keyword, mode: 'insensitive' } },
+                    ],
+                  },
+                },
+              },
             ],
           }
         : {}),
@@ -32,6 +46,7 @@ export class SacredPlacesService {
         longitude: true,
         thumbnailUrl: true,
         categoryId: true,
+        mountainId: true,
         createdBy: true,
       },
     });
@@ -40,10 +55,12 @@ export class SacredPlacesService {
       id: site.id,
       name: site.name,
       prefecture: site.prefecture,
-      lat: site.latitude,
-      lng: site.longitude,
+      lat: Number(site.latitude),
+      lng: Number(site.longitude),
       thumbnailUrl: site.thumbnailUrl,
       categoryId: site.categoryId,
+      mountainId: site.mountainId,
+      authorId: site.createdBy,
       isSeed: site.createdBy === null,
     }));
 
@@ -59,8 +76,10 @@ export class SacredPlacesService {
         prefecture: true,
         thumbnailUrl: true,
         description: true,
+        mountainId: true,
         createdBy: true,
         posts: {
+          where: { deletedAt: null },
           orderBy: { postedAt: 'desc' },
           take: 1,
           select: { id: true, postedAt: true },
@@ -78,6 +97,7 @@ export class SacredPlacesService {
       prefecture: site.prefecture,
       photoUrl: site.thumbnailUrl,
       description: site.description,
+      mountainId: site.mountainId,
       latestPost: site.posts[0]
         ? { id: site.posts[0].id, publishedAt: site.posts[0].postedAt }
         : null,
@@ -91,10 +111,44 @@ export class SacredPlacesService {
       select: {
         id: true,
         name: true,
+        prefecture: true,
         description: true,
+        thumbnailUrl: true,
+        annictWorkId: true,
+        category: {
+          select: { id: true, name: true, sortOrder: true },
+        },
         mountain: {
           select: {
-            equipmentSummary: true,
+            id: true,
+            name: true,
+            elevation: true,
+            difficulty: true,
+            recommendedSeason: true,
+            mountainEquipment: {
+              select: {
+                requiredLevel: true,
+                equipment: { select: { name: true } },
+              },
+              orderBy: { equipment: { name: 'asc' } },
+            },
+          },
+        },
+        posts: {
+          where: { deletedAt: null },
+          orderBy: { postedAt: 'desc' },
+          select: {
+            id: true,
+            userId: true,
+            photoUrl: true,
+            caption: true,
+            postedAt: true,
+            user: {
+              select: {
+                name: true,
+                profile: { select: { nickname: true } },
+              },
+            },
           },
         },
       },
@@ -107,13 +161,33 @@ export class SacredPlacesService {
     return {
       id: site.id,
       name: site.name,
+      prefecture: site.prefecture,
       description: site.description,
-      // 天気連携（別Issue）が未実装のため、現時点ではnullを返す
-      weather: null,
-      // mountains.equipment_summary（④のAI連携で埋まる想定）。山を伴わない聖地はnull
-      packingList: site.mountain?.equipmentSummary ?? null,
-      category: null,
-      annictWorkId: null,
+      photoUrl: site.thumbnailUrl,
+      category: site.category,
+      annictWorkId: site.annictWorkId,
+      mountain: site.mountain
+        ? {
+            id: site.mountain.id,
+            name: site.mountain.name,
+            elevation: site.mountain.elevation,
+            difficulty: site.mountain.difficulty,
+            recommendedSeason: site.mountain.recommendedSeason,
+          }
+        : null,
+      packingList:
+        site.mountain?.mountainEquipment.map((item) => ({
+          equipmentName: item.equipment.name,
+          requiredLevel: item.requiredLevel,
+        })) ?? [],
+      posts: site.posts.map((post) => ({
+        id: post.id,
+        userId: post.userId,
+        nickname: post.user.profile?.nickname ?? post.user.name,
+        photoUrl: post.photoUrl,
+        caption: post.caption,
+        publishedAt: post.postedAt,
+      })),
     };
   }
 }
