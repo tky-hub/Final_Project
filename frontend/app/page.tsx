@@ -2,6 +2,8 @@
 'use client';
 
 import { CategoryFilter } from '@/features/home/CategoryFilter';
+import { SafetyNotice } from '@/components/SafetyNotice';
+import { AnnouncementsSection } from '@/features/home/AnnouncementsSection';
 import { HomeFilterProvider } from '@/features/home/HomeFilterProvider';
 import { MainMap } from '@/features/home/MainMap';
 import { SearchBar } from '@/features/home/SearchBar';
@@ -18,6 +20,8 @@ export default function HomePage() {
   return (
     <HomeFilterProvider>
       <div className="flex flex-col gap-4 px-4 pt-4 pb-8">
+        <SafetyNotice />
+        <AnnouncementsSection />
         <SearchBar />
         <CategoryFilter />
         <SearchStatusMessage />

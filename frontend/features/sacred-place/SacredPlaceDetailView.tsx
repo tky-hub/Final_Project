@@ -1,6 +1,7 @@
 'use client';
 
 import { CtaButtons } from '@/features/sacred-place/CtaButtons';
+import { SafetyNotice } from '@/components/SafetyNotice';
 import { IntroductionSection } from '@/features/sacred-place/IntroductionSection';
 import { MountainInfo } from '@/features/sacred-place/MountainInfo';
 import { PackingList } from '@/features/sacred-place/PackingList';
@@ -45,9 +46,7 @@ export function SacredPlaceDetailView({ id }: SacredPlaceDetailViewProps) {
 
   return (
     <main className="mx-auto flex w-full max-w-2xl flex-col gap-7 p-4">
-      <div className="bg-accent/25 text-txt-main rounded-xl px-4 py-3 text-sm leading-relaxed">
-        最新の天気・登山道・交通・災害情報は、自治体や山岳管理者などの公式サービスで確認してください。
-      </div>
+      <SafetyNotice />
 
       <div>
         <div className="text-txt-main/60 mb-2 flex flex-wrap gap-2 text-xs">
