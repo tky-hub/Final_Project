@@ -10,6 +10,7 @@ import { SacredPlacesModule } from './modules/sacred-places/sacred-places.module
 import { MypageModule } from './modules/mypage/mypage.module';
 import { CommunityModule } from './modules/community/community.module';
 import { AdminPlacesModule } from './modules/admin-places/admin-places.module';
+import { AnnouncementsModule } from './modules/announcements/announcements.module';
 
 @Module({
   imports: [
@@ -25,6 +26,7 @@ import { AdminPlacesModule } from './modules/admin-places/admin-places.module';
     MypageModule,
     CommunityModule,
     AdminPlacesModule,
+    AnnouncementsModule,
   ],
   controllers: [AppController],
   providers: [AppService],

@@ -52,6 +52,9 @@ describe('SacredPlaceDetailView', () => {
     render(<SacredPlaceDetailView id="site-1" />);
 
     expect(screen.getByRole('heading', { name: '高尾山の聖地' })).toBeVisible();
+    expect(screen.getByRole('complementary', { name: '安全に関するご案内' })).toHaveTextContent(
+      '公式サービスで確認してください',
+    );
     expect(screen.getByText('運営が確認した紹介文です。')).toBeVisible();
     expect(
       within(screen.getByTestId('sacred-place-hero-photo')).getByText('写真はありません'),
