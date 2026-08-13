@@ -1,4 +1,42 @@
-import { IsNotEmpty, IsOptional, IsString, IsUUID } from 'class-validator';
+import { Type } from 'class-transformer';
+import {
+  IsNotEmpty,
+  IsNumber,
+  IsOptional,
+  IsString,
+  IsUUID,
+  Max,
+  MaxLength,
+  Min,
+  ValidateNested,
+} from 'class-validator';
+
+export class CreatePostLocationDto {
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(10)
+  prefecture!: string;
+
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(100)
+  normalizedName!: string;
+
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(500)
+  formattedAddress!: string;
+
+  @IsNumber()
+  @Min(-90)
+  @Max(90)
+  lat!: number;
+
+  @IsNumber()
+  @Min(-180)
+  @Max(180)
+  lng!: number;
+}
 
 /**
  * POST /api/posts のリクエストボディ。
@@ -11,12 +49,18 @@ import { IsNotEmpty, IsOptional, IsString, IsUUID } from 'class-validator';
  * 廃止済みのため、captionは投稿者本人の一言のみを受け取る。
  */
 export class CreatePostDto {
-  /** location/resolveで確定した聖地ID */
+  /** 既存聖地へ投稿する場合のID。未登録候補ではlocationを指定する。 */
+  @IsOptional()
   @IsUUID()
-  @IsNotEmpty()
-  siteId!: string;
+  siteId?: string;
 
-  /** アップロード済み写真のURL(#77の画像アップロードAPIで先にS3保存し、そのURLを渡す想定) */
+  /** 未登録候補を聖地として作成する場合の確定済み位置情報。 */
+  @IsOptional()
+  @ValidateNested()
+  @Type(() => CreatePostLocationDto)
+  location?: CreatePostLocationDto;
+
+  /** ローカルストレージへ保存済みの写真URL（画像アップロードAPIの戻り値） */
   @IsString()
   @IsNotEmpty()
   photoUrl!: string;

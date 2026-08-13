@@ -100,6 +100,7 @@ export const seedData: SeedData = {
   categories: [
     { id: '10000000-0000-4000-8000-000000000001', name: '神社・寺院', sortOrder: 10 },
     { id: '10000000-0000-4000-8000-000000000002', name: '自然・景勝地', sortOrder: 20 },
+    { id: '10000000-0000-4000-8000-000000000003', name: 'ユーザー投稿', sortOrder: 999 },
   ],
   mountains: [
     {

@@ -28,12 +28,12 @@ describe('BetterAuthGuard', () => {
       headers: {},
       body: { userId: 'spoofed-user-id' },
     } as Partial<AuthenticatedRequest>;
-    getSession.mockResolvedValue({ user: { id: 'session-user-id' } });
+    getSession.mockResolvedValue({ user: { id: 'session-user-id', role: 'user' } });
     findStatus.mockResolvedValue('active');
 
     await expect(guard.canActivate(createContext(request))).resolves.toBe(true);
     expect(findStatus).toHaveBeenCalledWith('session-user-id');
-    expect(request.auth).toEqual({ userId: 'session-user-id' });
+    expect(request.auth).toEqual({ userId: 'session-user-id', role: 'user' });
   });
 
   it('未ログインの場合は401にする', async () => {

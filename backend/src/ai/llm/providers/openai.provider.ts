@@ -10,21 +10,23 @@ import { LlmCallOptions, LlmProvider } from '../llm-provider.interface';
 @Injectable()
 export class OpenAiProvider implements LlmProvider {
   private readonly logger = new Logger(OpenAiProvider.name);
-  private readonly client: OpenAI;
+  private readonly client?: OpenAI;
   private readonly defaultModel: string;
 
   constructor(private readonly configService: ConfigService) {
     const apiKey = this.configService.get<string>('OPENAI_API_KEY');
-    if (!apiKey) {
-      // 起動時に気づけるよう、ここで明示的にエラーにする
-      throw new Error('OPENAI_API_KEY が設定されていません(.envを確認してください)');
+    if (apiKey) {
+      this.client = new OpenAI({ apiKey });
     }
 
-    this.client = new OpenAI({ apiKey });
     this.defaultModel = this.configService.get<string>('OPENAI_MODEL') ?? 'gpt-5-nano';
   }
 
   async callLLM(prompt: string, system?: string, options?: LlmCallOptions): Promise<string> {
+    if (!this.client) {
+      throw new Error('OPENAI_API_KEY が設定されていません(.envを確認してください)');
+    }
+
     const response = await this.client.chat.completions.create({
       model: this.defaultModel,
       messages: [
