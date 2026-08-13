@@ -27,6 +27,8 @@ services:
       - uploads_data:/app/uploads
     env_file:
       - .env
+    environment:
+      REDIS_URL: redis://redis:6379
     depends_on:
       - db
       - redis
@@ -35,8 +37,10 @@ services:
     image: postgres:16-alpine
     ports:
       - "5432:5432"
-    env_file:
-      - .env
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
+      POSTGRES_DB: ${POSTGRES_DB:-appdb}
     volumes:
       - db_data:/var/lib/postgresql/data
 

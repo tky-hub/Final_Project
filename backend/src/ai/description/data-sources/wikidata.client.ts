@@ -132,7 +132,6 @@ export class WikidataClient {
     return Number.isFinite(parsed) ? parsed : null;
   }
 
-
   /**
    * 日本語ラベルで項目を検索し、成立年(P571)・所在地(P131)・標高(P2044)・
    * 説明を取得するSPARQLクエリを組み立てる。

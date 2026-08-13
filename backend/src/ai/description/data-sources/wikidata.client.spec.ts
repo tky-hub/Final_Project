@@ -116,7 +116,4 @@ describe('WikidataClient', () => {
 
     expect(result?.elevation).toBeNull();
   });
-
-
-
 });

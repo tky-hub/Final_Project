@@ -1,4 +1,5 @@
 import { Test, TestingModule } from '@nestjs/testing';
+import { Prisma } from '../../generated/prisma/client';
 import { SacredPlacesService } from './sacred-places.service';
 import { PrismaService } from '../../prisma/prisma.service';
 
@@ -100,27 +101,29 @@ describe('SacredPlacesService', () => {
 
     await service.findAll({ keyword: '神社' });
 
-    expect(prisma.sacredSite.findMany).toHaveBeenCalledWith(
-      expect.objectContaining({
-        where: expect.objectContaining({
-          OR: expect.arrayContaining([
-            { name: { contains: '神社', mode: 'insensitive' } },
-            { prefecture: { contains: '神社', mode: 'insensitive' } },
-            { annictWorkId: { contains: '神社', mode: 'insensitive' } },
-            { mountain: { is: { name: { contains: '神社', mode: 'insensitive' } } } },
-            {
-              references: {
-                some: {
-                  OR: expect.arrayContaining([
-                    { title: { contains: '神社', mode: 'insensitive' } },
-                  ]),
-                },
-              },
+    const [findManyArgs] = prisma.sacredSite.findMany.mock.calls[0] as [
+      Prisma.SacredSiteFindManyArgs,
+    ];
+    expect(findManyArgs.where).toEqual({
+      OR: [
+        { name: { contains: '神社', mode: 'insensitive' } },
+        { description: { contains: '神社', mode: 'insensitive' } },
+        { prefecture: { contains: '神社', mode: 'insensitive' } },
+        { annictWorkId: { contains: '神社', mode: 'insensitive' } },
+        { mountain: { is: { name: { contains: '神社', mode: 'insensitive' } } } },
+        { category: { is: { name: { contains: '神社', mode: 'insensitive' } } } },
+        {
+          references: {
+            some: {
+              OR: [
+                { title: { contains: '神社', mode: 'insensitive' } },
+                { note: { contains: '神社', mode: 'insensitive' } },
+              ],
             },
-          ]),
-        }),
-      }),
-    );
+          },
+        },
+      ],
+    });
   });
 
   it('⑤findOne：存在するidを渡すと、正しい形式でデータを返す', async () => {
@@ -216,13 +219,12 @@ describe('SacredPlacesService', () => {
       ],
     });
 
-    expect(prisma.sacredSite.findUnique).toHaveBeenCalledWith(
-      expect.objectContaining({
-        select: expect.objectContaining({
-          posts: expect.objectContaining({ where: { deletedAt: null } }),
-        }),
-      }),
-    );
+    const [findUniqueArgs] = prisma.sacredSite.findUnique.mock.calls[0] as [
+      Prisma.SacredSiteFindUniqueArgs,
+    ];
+    expect(findUniqueArgs.select).toMatchObject({
+      posts: { where: { deletedAt: null } },
+    });
   });
 
   it('⑧findDetail：山がない聖地ではmountainがnull、packingListが空配列になる', async () => {
