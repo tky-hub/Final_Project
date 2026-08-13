@@ -33,6 +33,9 @@ import { PaginatedResponse } from '../../common/dto/paginated-response.dto';
 import { WithdrawalService } from './withdrawal.service';
 import { WithdrawAccountDto } from './dto/withdraw-account.dto';
 import { WithdrawAccountResponseDto } from './dto/withdraw-account-response.dto';
+import { FindMemoriesQueryDto } from './dto/find-memories-query.dto';
+import { MemoryItemDto, MemorySummaryDto } from './dto/memory-response.dto';
+import { MemoriesService } from './memories.service';
 
 function appendSetCookies(response: Response, setCookies: string[]): void {
   for (const cookie of setCookies) {
@@ -46,6 +49,7 @@ export class MypageController {
   constructor(
     private readonly mypageService: MypageService,
     private readonly withdrawalService: WithdrawalService,
+    private readonly memoriesService: MemoriesService,
   ) {}
 
   @Get('profile')
@@ -120,6 +124,19 @@ export class MypageController {
     @Query() query: FindMypageThreadsQueryDto,
   ): Promise<PaginatedResponse<MypageThreadSummaryDto>> {
     return this.mypageService.getThreads(userId, query);
+  }
+
+  @Get('memories')
+  getMemories(
+    @CurrentUserId() userId: string,
+    @Query() query: FindMemoriesQueryDto,
+  ): Promise<PaginatedResponse<MemoryItemDto>> {
+    return this.memoriesService.findAll(userId, query);
+  }
+
+  @Get('memories/summary')
+  getMemoriesSummary(@CurrentUserId() userId: string): Promise<MemorySummaryDto> {
+    return this.memoriesService.getSummary(userId);
   }
 
   @Delete('account')

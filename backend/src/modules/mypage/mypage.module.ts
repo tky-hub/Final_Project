@@ -8,6 +8,7 @@ import { LocalAvatarStorage } from './storage/local-avatar.storage';
 import { BetterAuthAccountGateway } from './account-auth.gateway';
 import { ACCOUNT_AUTH } from './account-auth.port';
 import { WithdrawalService } from './withdrawal.service';
+import { MemoriesService } from './memories.service';
 
 @Module({
   imports: [AuthModule, PrismaModule],
@@ -17,6 +18,7 @@ import { WithdrawalService } from './withdrawal.service';
     LocalAvatarStorage,
     BetterAuthAccountGateway,
     WithdrawalService,
+    MemoriesService,
     {
       provide: AVATAR_STORAGE,
       useExisting: LocalAvatarStorage,
