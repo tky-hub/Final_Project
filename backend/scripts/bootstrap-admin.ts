@@ -2,7 +2,7 @@ import 'dotenv/config';
 import { PrismaPg } from '@prisma/adapter-pg';
 import { PrismaClient } from '../src/generated/prisma/client';
 
-const ALLOWED_ENVIRONMENTS = new Set(['development', 'staging']);
+const ALLOWED_ENVIRONMENTS = new Set(['development']);
 const CONFIRMATION = 'PROMOTE_FIRST_ADMIN';
 
 async function main(): Promise<void> {
@@ -11,7 +11,7 @@ async function main(): Promise<void> {
   const email = process.env.BOOTSTRAP_ADMIN_EMAIL?.trim().toLowerCase();
 
   if (!ALLOWED_ENVIRONMENTS.has(environment)) {
-    throw new Error('admin:bootstrap is restricted to development and staging');
+    throw new Error('admin:bootstrap is restricted to the local development environment');
   }
   if (!databaseUrl) throw new Error('DATABASE_URL is required');
   if (!email) throw new Error('BOOTSTRAP_ADMIN_EMAIL is required');

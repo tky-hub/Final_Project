@@ -22,8 +22,8 @@
 | データベース | PostgreSQL |
 | 認証 | Better Auth |
 | API形式 | REST API |
-| 画像保存 | クラウドストレージ想定 |
-| デプロイ | Vercel / Render / Railway などを想定 |
+| 画像保存 | NestJSの`uploads`へ保存し、Docker Composeの名前付きボリュームで永続化 |
+| MVP実行環境 | ローカルのDocker Compose。外部デプロイは将来拡張 |
 
 ---
 

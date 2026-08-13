@@ -45,10 +45,10 @@
 - **キャッシュ**：必要に応じたサーバー側キャッシュ。天気キャッシュと完全オフライン対応は将来拡張
 - **認証**：Better Auth（`/api/auth/sign-up`・`sign-in`・`sign-out`・`session`に統一確定）
 - **決済**：MVPでは全ログインユーザーを無料として扱い、Stripe実決済は行わない。`subscriptions`は将来導入用の基盤として保持する
-- **画像保存**：クラウドオブジェクトストレージ想定（DBにはURLとメタデータのみ保持）
+- **画像保存**：NestJSの`uploads`へ保存し、Docker Composeの名前付きボリュームで永続化（DBにはURLとメタデータのみ保持）
 - **主な外部連携**：Annict API（作品情報）、mountix API（山岳データ）、Google Maps Platform（地図・ジオコーディング）。気象庁等の天気・災害情報連携は将来拡張
 - **AI**：MVPは座標マッピングの入力正規化と自然文山推薦に使用する。紹介文生成、装備品整形、一般お知らせの整文は将来拡張
-- **デプロイ**：Vercel / Render / Railway 等を想定
+- **MVP実行環境**：ローカルのDocker Compose。外部ホスティングへのデプロイは将来拡張
 - **エラーレスポンス形式・エンドポイント命名規則**：全担当で統一確定（下記参照）
 
 ### 全担当共通で確定した規約
@@ -69,11 +69,11 @@ flowchart TB
         Browser["ブラウザ（スマホ想定）"]
     end
 
-    subgraph Frontend["フロントエンド：Next.js（Vercel等）"]
+    subgraph Frontend["フロントエンド：Next.jsコンテナ"]
         FE["App Router"]
     end
 
-    subgraph Backend["バックエンド：NestJS（Render等）"]
+    subgraph Backend["バックエンド：NestJSコンテナ"]
         API["REST API"]
         AuthModule["auth（Better Auth連携）"]
         SacredPlaces["sacred-places（③）"]
@@ -89,7 +89,7 @@ flowchart TB
     subgraph Data["データストア"]
         PG[("PostgreSQL")]
         Redis[("Redis（将来の天気キャッシュ等）")]
-        ObjectStorage[("オブジェクトストレージ（画像）")]
+        Uploads[("uploads名前付きボリューム（画像）")]
     end
 
     subgraph External["外部サービス"]
@@ -118,7 +118,7 @@ flowchart TB
     AuthModule --> PG
     SacredPlaces --> PG
     Posts --> PG
-    Posts --> ObjectStorage
+    Posts --> Uploads
     Threads --> PG
     Favorites --> PG
     Announcements --> PG
@@ -161,7 +161,7 @@ backend/
  │   │   ├── posts/            # 思い出投稿（③担当ドメイン）
  │   │   ├── threads/          # コミュニティのスレッド・コメント（②担当実装、テーブル設計は③）
  │   │   ├── favorites/        # お気に入り（①担当実装）
- │   │   ├── announcements/    # シード／デプロイ管理の一般お知らせを読み取り表示
+ │   │   ├── announcements/    # シード／起動時投入の一般お知らせを読み取り表示
  │   │   └── subscriptions/    # 決済・契約状態
  │   ├── auth/                 # Better Auth連携
  │   ├── ai/                   # ④のAIサービスとの内部API連携
@@ -182,13 +182,20 @@ backend/
 
 ### 起動コマンド
 
-```bash
-docker compose up              # 起動
-docker compose up --build      # 再ビルドして起動（初回・package.json変更時）
-docker compose down            # 停止
-docker compose down -v         # 停止してDBも削除
-docker compose logs backend --tail=30  # エラーログ確認
+初回はサンプルからGit管理外の環境変数ファイルを作成し、`BETTER_AUTH_SECRET`を開発用の32文字以上の値へ変更する。OpenAI・Google Mapsの実キーは通常のDocker確認では不要で、Issue 26の実結合時だけ設定する。
+
+```powershell
+Copy-Item .env.example .env
+Copy-Item .env.local.example .env.local
+
+docker compose config --quiet  # 構成検証
+docker compose up --build -d   # 初回ビルド・起動
+docker compose ps              # 状態確認
+docker compose logs backend --tail=30
+docker compose down            # 停止。名前付きボリュームは保持
 ```
+
+`docker compose down -v`は`db_data`と`uploads_data`を削除するため、永続データを破棄する意図がある場合だけ使用する。
 
 ### マイグレーション・シードデータ・認証スキーマ生成
 
@@ -203,37 +210,26 @@ docker compose exec backend npx @better-auth/cli generate  # Better Auth関連�
 - `.env`はGit管理外（`.gitignore`に追加済み）とし、`.env.example`にキー名のみ記載したサンプルを用意する
 - MVPではStripeへ接続しない。将来導入時も本番キーは絶対にリポジトリへ含めない
 - Better Authの`BETTER_AUTH_SECRET`（32文字以上）・`BETTER_AUTH_URL`も`.env`で管理する
-- Redis・DB接続情報も`.env`で管理し、開発/本番で値を切り替える
-- ④担当分（Google Maps・Annict・GPT-5-nano・S3等）も同様に`.env`で管理
+- Redis・DB接続情報も`.env`で管理する
+- OpenAI・Google Maps等の外部APIキーはGit管理外の`.env`で管理する。実キーによる結合確認はIssue 26で扱う
+- AWSのアカウント・認証情報・SDK・サービスはMVPで使用しない
 
-## 環境構成
+## MVP環境構成
 
-要件定義書10章で「開発環境・ステージング環境・本番環境を分離する」とだけ定められており、詳細な構成定義がなかったため、現時点で確定している情報をもとに叩き台を作成する。
+開発段階のMVPは、ローカルのDocker Composeだけを実行・検証対象とする。AWS、Vercel、Render、Railway等への外部デプロイ、ステージング環境、本番環境の構築・運用は将来拡張として別途設計する。
 
-| 項目             | 開発環境（Local）                                       | ステージング環境                                                        | 本番環境                                                     |
-| ---------------- | ------------------------------------------------------- | ----------------------------------------------------------------------- | ------------------------------------------------------------ |
-| 目的             | 各自の手元での開発・動作確認                            | 統合確認・8月第2週の早期結合確認・発表前の最終チェック                  | 本番リリース・発表                                           |
-| フロントエンド   | `docker compose up`でローカル起動（Next.js dev server） | Vercel（Preview / Staging環境）                                         | Vercel（Production）                                         |
-| バックエンド     | `docker compose up`でローカル起動（NestJS）             | Render/Railway等（Staging用インスタンス）                               | Render/Railway等（Production用インスタンス）                 |
-| DB               | Docker Compose内のPostgreSQLコンテナ（使い捨て可）      | ステージング専用のPostgreSQLインスタンス（本番と分離）                  | 本番用PostgreSQLインスタンス                                 |
-| キャッシュ       | MVP必須ではない                                         | MVP必須ではない                                                         | MVP必須ではない。天気キャッシュ等の導入時に別途設計          |
-| 認証             | Better Auth（テスト用`BETTER_AUTH_SECRET`）             | Better Auth（ステージング用シークレット）                               | Better Auth（本番用シークレット。Git管理外で厳重管理）       |
-| 決済             | 未接続（無料プランのみ）                                | 未接続（無料プランのみ）                                                | MVPでは未接続。Stripeは将来導入                              |
-| 外部API          | MVPで使うAnnict／Google Maps／mountix／LLMの開発用キー  | ステージング専用キーを推奨                                              | 本番用に別キー発行を推奨。気象庁等の天気・災害連携は将来拡張 |
-| シードデータ     | 15〜20件の聖地データ＋テスト用ユーザーを投入            | 本番相当のシードデータを投入して結合確認                                | 実データ（シード＋実際の投稿）                               |
-| ログ出力         | 詳細ログ（デバッグ用）                                  | 開発と本番の中間（要方針決定）                                          | エラー中心・個人情報を含まないログのみ（CONTRIBUTING⑧参照）  |
-| デプロイトリガー | 手動（各自のローカル）                                  | `main`ブランチへのマージ、または専用stagingブランチ（**要チーム確認**） | タグ付けリリース or 手動承認（**要チーム確認**）             |
+| 項目 | Docker Compose MVP |
+| --- | --- |
+| フロントエンド | Next.jsコンテナ（`http://localhost:3000`） |
+| バックエンド | NestJSコンテナ（`http://localhost:3001`） |
+| DB | PostgreSQLコンテナ。`db_data`名前付きボリュームで永続化 |
+| キャッシュ | Redisコンテナ |
+| 投稿画像 | NestJSの`uploads/posts`へ保存し、`uploads_data`名前付きボリュームで永続化 |
+| 認証 | Better Auth。開発用シークレットをGit管理外の`.env`へ設定 |
+| 外部API | OpenAI・Google MapsをDocker Composeから利用。実キー確認はIssue 26で実施 |
+| シードデータ | `docker compose exec backend npm run seed`で投入 |
 
-**現時点で未確定な点**：
-
-- ステージング・本番へのデプロイフロー（自動デプロイかどうか、承認プロセスの有無）
-- ステージング環境のURL・ドメイン
-- 本番環境のドメイン取得・SSL証明書の手配
-- ステージング/本番でのDBマイグレーション実行タイミングと手順（`prisma migrate deploy`をCI経由で実行するか等）
-- 本番用の外部APIキーの発行タイミングと管理者。Stripe本番キーは将来導入時に検討
-- ログ・エラーモニタリングツールの選定（Sentry等の導入有無）
-
-> 上記は要件定義書・CONTRIBUTING・PRDの確定情報から組み立てた叩き台。実際のホスティング契約・ドメイン取得等が決まり次第、具体的な値に更新する。
+コンテナ構成の確認、ビルド、起動、マイグレーション、シード、疎通確認はすべてDocker Composeを基準にする。ホスティング契約、ドメイン、SSL、外部CI/CD、クラウド監視、外部環境用の秘密情報管理はMVP完了条件に含めない。
 
 ### 企画・要件
 
@@ -299,7 +295,7 @@ Git運用・ブランチ命名・コミット規約・PRルール・Issueテン�
 - 通報以外のブロック機能の要否：通報機能はシンプルなユーザー通報→運営確認フローで確定済み
 - コミュニティ投稿（`sacred_sites`新規追加）の重複チェックロジック：同じ聖地が複数回登録されないようにする方法が未定（③API設計書6章）
 - AI連携インターフェース（④↔③間）の認証方式：サービス間トークン・APIキー等、方式未確定
-- 一般お知らせはMVPではシードまたはデプロイ管理データを読み取り表示する。随時編集とAI下書きは将来拡張
+- 一般お知らせはMVPではシードまたは起動時投入データを読み取り表示する。随時編集とAI下書きは将来拡張
 - `mountains.jma_area_code`（気象庁地域コード）は将来の天気連携候補であり、MVPでは収集不要
 - カテゴリの自動タグ付け：ユーザー投稿時のカテゴリを本人が選択するかAIが自動判定するかは④とのすり合わせが必要（③DB設計書3-6参照）
 - 環境音（`ambient_sounds`）の素材準備・シーン判定・配信は将来拡張
