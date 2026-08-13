@@ -27,6 +27,11 @@ const MENU_ITEMS = [
     title: 'スレッド履歴',
     description: 'コミュニティで作成したスレッドを確認します。',
   },
+  {
+    href: '/mypage/favorites',
+    title: 'お気に入り',
+    description: 'お気に入りに登録した山と関連する聖地を確認します。',
+  },
 ] as const;
 
 export function MypageHome() {

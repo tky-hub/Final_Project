@@ -9,6 +9,7 @@ import { SacredPlacePhoto } from '@/features/sacred-place/SacredPlacePhoto';
 import { SacredPlacePosts } from '@/features/sacred-place/SacredPlacePosts';
 import { useSacredPlaceDetail } from '@/hooks/useSacredPlaceDetail';
 import Link from 'next/link';
+import { FavoriteButton } from '@/components/favorites/FavoriteButton';
 
 interface SacredPlaceDetailViewProps {
   id: string;
@@ -54,7 +55,16 @@ export function SacredPlaceDetailView({ id }: SacredPlaceDetailViewProps) {
           <span aria-hidden="true">・</span>
           <span>{detail.category.name}</span>
         </div>
-        <IntroductionSection name={detail.name} description={detail.description} />
+        <div className="flex items-start justify-between gap-4">
+          <IntroductionSection name={detail.name} description={detail.description} />
+          {detail.mountain ? (
+            <FavoriteButton mountainId={detail.mountain.id} />
+          ) : (
+            <p className="text-txt-main/60 max-w-36 text-right text-xs">
+              山に紐づかない聖地はお気に入り登録できません
+            </p>
+          )}
+        </div>
       </div>
 
       <figure>

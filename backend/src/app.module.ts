@@ -11,6 +11,7 @@ import { MypageModule } from './modules/mypage/mypage.module';
 import { CommunityModule } from './modules/community/community.module';
 import { AdminPlacesModule } from './modules/admin-places/admin-places.module';
 import { AnnouncementsModule } from './modules/announcements/announcements.module';
+import { FavoritesModule } from './modules/favorites/favorites.module';
 
 @Module({
   imports: [
@@ -27,6 +28,7 @@ import { AnnouncementsModule } from './modules/announcements/announcements.modul
     CommunityModule,
     AdminPlacesModule,
     AnnouncementsModule,
+    FavoritesModule,
   ],
   controllers: [AppController],
   providers: [AppService],
