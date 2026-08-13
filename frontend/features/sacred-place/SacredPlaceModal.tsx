@@ -101,7 +101,13 @@ export function SacredPlaceModal({ siteId, onClose }: SacredPlaceModalProps) {
                     {place.name}
                   </h2>
                 </div>
-                <FavoriteButton />
+                {place.mountainId ? (
+                  <FavoriteButton mountainId={place.mountainId} />
+                ) : (
+                  <p className="text-txt-main/60 max-w-32 text-right text-xs">
+                    山に紐づかない聖地はお気に入り登録できません
+                  </p>
+                )}
               </div>
 
               {/* 写真（URLがnullの場合は画像なし状態を表示） */}
