@@ -17,6 +17,7 @@ jest.mock('../../../auth/auth', () => ({
 describe('ImageModule authentication boundary', () => {
   let app: INestApplication<App>;
   const uploadImage = jest.fn();
+  const uploadPendingImage = jest.fn();
 
   beforeAll(async () => {
     const sessionReader: AuthSessionReader = {
@@ -45,7 +46,7 @@ describe('ImageModule authentication boundary', () => {
       .overrideProvider(USER_STATUS_READER)
       .useValue(statusReader)
       .overrideProvider(ImageService)
-      .useValue({ uploadImage })
+      .useValue({ uploadImage, uploadPendingImage })
       .compile();
 
     app = moduleFixture.createNestApplication();
@@ -60,6 +61,8 @@ describe('ImageModule authentication boundary', () => {
   beforeEach(() => {
     uploadImage.mockReset();
     uploadImage.mockResolvedValue('https://example.com/photo.jpg');
+    uploadPendingImage.mockReset();
+    uploadPendingImage.mockResolvedValue('https://example.com/pending-photo.jpg');
   });
 
   const endpoint = '/api/posts/10000000-0000-4000-8000-000000000001/image';
@@ -95,5 +98,18 @@ describe('ImageModule authentication boundary', () => {
       .expect(403);
 
     expect(uploadImage).not.toHaveBeenCalled();
+  });
+
+  it('activeユーザーは投稿作成前に画像をアップロードできる', async () => {
+    await request(app.getHttpServer())
+      .post('/api/posts/image')
+      .set('Authorization', 'Bearer active-session')
+      .attach('file', Buffer.from('image'), { filename: 'photo.png', contentType: 'image/png' })
+      .expect(201)
+      .expect({ photoUrl: 'https://example.com/pending-photo.jpg' });
+
+    expect(uploadPendingImage).toHaveBeenCalledWith(
+      expect.objectContaining({ mimetype: 'image/png' }),
+    );
   });
 });

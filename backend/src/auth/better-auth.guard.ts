@@ -39,6 +39,7 @@ export class BetterAuthGuard implements CanActivate {
 
     request.auth = {
       userId: session.user.id,
+      role: session.user.role,
     };
 
     return true;

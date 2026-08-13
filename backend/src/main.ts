@@ -37,9 +37,9 @@ async function bootstrap() {
   expressApp.use(express.json());
   expressApp.use(express.urlencoded({ extended: true }));
 
-  app.useStaticAssets(resolve(process.cwd(), process.env.AVATAR_STORAGE_DIR ?? 'uploads'), {
-    prefix: '/uploads/',
-  });
+  const uploadStorageDirectory =
+    process.env.POST_IMAGE_STORAGE_DIR ?? process.env.AVATAR_STORAGE_DIR ?? 'uploads';
+  app.useStaticAssets(resolve(process.cwd(), uploadStorageDirectory), { prefix: '/uploads/' });
 
   // 【④担当】API設計書のエンドポイントは全て /api/* prefixで統一されているため、
   // ここでグローバルに設定する。これにより各コントローラは

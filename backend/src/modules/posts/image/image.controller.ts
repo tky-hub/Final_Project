@@ -68,4 +68,32 @@ export class ImageController {
 
     return { photoUrl };
   }
+
+  @Post('image')
+  @UseGuards(BetterAuthGuard)
+  @ApiConsumes('multipart/form-data')
+  @UseInterceptors(
+    FileInterceptor('file', {
+      limits: { fileSize: 5 * 1024 * 1024 },
+      fileFilter: (req, file, callback) => {
+        const allowedMimeTypes = ['image/jpeg', 'image/png', 'image/webp'];
+        if (!allowedMimeTypes.includes(file.mimetype)) {
+          return callback(
+            new BadRequestException('対応していないファイル形式です(jpeg/png/webpのみ)'),
+            false,
+          );
+        }
+        callback(null, true);
+      },
+    }),
+  )
+  async uploadPendingImage(
+    @UploadedFile() file: Express.Multer.File,
+  ): Promise<UploadImageResponseDto> {
+    if (!file) {
+      throw new BadRequestException('画像ファイルが指定されていません');
+    }
+
+    return { photoUrl: await this.imageService.uploadPendingImage(file) };
+  }
 }

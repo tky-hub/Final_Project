@@ -19,6 +19,8 @@ import { PostSummaryDto } from './dto/post-summary.dto';
 import { PaginatedResponse } from '../../common/dto/paginated-response.dto';
 import { BetterAuthGuard } from '../../auth/better-auth.guard';
 import { CurrentUserId } from '../../auth/current-user-id.decorator';
+import { CurrentUserRole } from '../../auth/current-user-role.decorator';
+import { UserRole } from '../../auth/user-role';
 
 @Controller('posts')
 export class PostsController {
@@ -60,7 +62,7 @@ export class PostsController {
 
   /**
    * DELETE /api/posts/:id
-   * 投稿を削除する（投稿者本人のみ。API設計書4-3参照）。
+   * 投稿を削除する（投稿者本人または管理者。API設計書4-3参照）。
    * ソフトデリート方式のため、実際にはdeletedAtを更新するだけ（posts.service.ts参照）。
    */
   @Delete(':id')
@@ -69,7 +71,8 @@ export class PostsController {
   async remove(
     @Param('id', ParseUUIDPipe) postId: string,
     @CurrentUserId() userId: string,
+    @CurrentUserRole() role: UserRole,
   ): Promise<void> {
-    return this.postsService.remove(postId, userId);
+    return this.postsService.remove(postId, userId, role);
   }
 }
