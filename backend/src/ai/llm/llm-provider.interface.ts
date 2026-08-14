@@ -10,6 +10,13 @@ export interface LlmCallOptions {
   temperature?: number;
   /** タイムアウト時間(ミリ秒) */
   timeoutMs?: number;
+  /** 推論モデルの推論量。条件抽出など軽量処理ではminimalを使用する */
+  reasoningEffort?: 'none' | 'minimal' | 'low' | 'medium' | 'high';
+  /** プロバイダーが対応している場合に厳密なJSON Schema出力を要求する */
+  responseSchema?: {
+    name: string;
+    schema: Record<string, unknown>;
+  };
 }
 
 /**

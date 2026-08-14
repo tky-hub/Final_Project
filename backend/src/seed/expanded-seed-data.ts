@@ -271,6 +271,8 @@ export const yamanosusumeSacredSites: SeedData['sacredSites'] = animeAppearances
       name: `ヤマノススメ公式登場地・${name}`,
       categoryId: NATURAL_CATEGORY_ID,
       description: `テレビアニメ『ヤマノススメ Next Summit』公式サイトで登場が確認できる山（${episode}）。`,
+      sacredSiteType: 'anime',
+      workTitle: 'ヤマノススメ Next Summit',
       prefecture: mountain.prefecture,
       latitude: mountain.latitude,
       longitude: mountain.longitude,

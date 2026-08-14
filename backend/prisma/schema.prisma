@@ -268,34 +268,40 @@ model MountainTag {
 
 /// 聖地：物語を持つ個別スポット（ユーザーが直接触れる基本単位。3-4参照）
 model SacredSite {
-  id           String   @id @default(uuid())
-  mountainId   String?  @map("mountain_id")
-  name         String
-  categoryId   String   @map("category_id")
+  id             String   @id @default(uuid())
+  mountainId     String?  @map("mountain_id")
+  name           String
+  categoryId     String   @map("category_id")
   /// 由来・説明文（AI生成の紹介文もここに格納）
-  description  String?  @db.Text
+  description    String?  @db.Text
   /// Annict APIの作品ID（要確認）
-  annictWorkId String?  @map("annict_work_id")
-  prefecture   String
-  latitude     Decimal  @db.Decimal(9, 6)
-  longitude    Decimal  @db.Decimal(9, 6)
+  annictWorkId   String?  @map("annict_work_id")
+  /// AI推薦で使用する確認済み聖地種別。説明文から推測せず、この列だけで絞り込む。
+  sacredSiteType String?  @map("sacred_site_type") @db.VarChar(20)
+  /// アニメ・ドラマの確認済み作品名。annict_work_idがない作品も名称で検索できるよう保持する。
+  workTitle      String?  @map("work_title") @db.VarChar(200)
+  prefecture     String
+  latitude       Decimal  @db.Decimal(9, 6)
+  longitude      Decimal  @db.Decimal(9, 6)
   /// 【2026/07/26追加・#58実装時に判明】一覧・モーダル表示用の代表写真URL。
   /// 運営がSeedデータ投入時に用意する想定（投稿写真とは別。投稿ゼロの
   /// 段階でも一覧に画像が表示されるようにするため）
-  thumbnailUrl String?  @map("thumbnail_url")
-  createdBy    String?  @map("created_by")
-  createdAt    DateTime @default(now()) @map("created_at")
-  updatedAt    DateTime @updatedAt @map("updated_at")
+  thumbnailUrl   String?  @map("thumbnail_url")
+  createdBy      String?  @map("created_by")
+  createdAt      DateTime @default(now()) @map("created_at")
+  updatedAt      DateTime @updatedAt @map("updated_at")
 
-  mountain      Mountain?      @relation(fields: [mountainId], references: [id])
-  category      Category       @relation(fields: [categoryId], references: [id])
-  createdByUser User?          @relation("SacredSiteCreatedBy", fields: [createdBy], references: [id])
+  mountain      Mountain?             @relation(fields: [mountainId], references: [id])
+  category      Category              @relation(fields: [categoryId], references: [id])
+  createdByUser User?                 @relation("SacredSiteCreatedBy", fields: [createdBy], references: [id])
   posts         Post[]
   ambientSounds AmbientSound[]
   references    SacredSiteReference[]
 
   @@index([mountainId])
   @@index([categoryId])
+  @@index([sacredSiteType, mountainId])
+  @@index([workTitle, mountainId])
   @@map("sacred_sites")
 }
 

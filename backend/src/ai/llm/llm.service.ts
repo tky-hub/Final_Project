@@ -36,16 +36,18 @@ export class LlmService {
     const timeoutMs = options?.timeoutMs ?? this.defaultTimeoutMs;
 
     let lastError: unknown;
+    let attempts = 0;
 
     // 最初の1回 + リトライ回数分、合計 (maxRetries + 1) 回まで試行する
     for (let attempt = 0; attempt <= this.maxRetries; attempt++) {
+      attempts = attempt + 1;
       try {
         return await this.callWithTimeout(prompt, system, options, timeoutMs);
       } catch (error) {
         lastError = error;
         const isLastAttempt = attempt === this.maxRetries;
 
-        if (isLastAttempt) {
+        if (isLastAttempt || !this.isRetryable(error)) {
           break;
         }
 
@@ -58,7 +60,7 @@ export class LlmService {
       }
     }
 
-    this.logger.error(`LLM呼び出しが${this.maxRetries + 1}回とも失敗しました`, String(lastError));
+    this.logger.error(`LLM呼び出しが${attempts}回失敗しました`, String(lastError));
     throw lastError instanceof Error ? lastError : new Error('LLM呼び出しに失敗しました');
   }
 
@@ -82,5 +84,13 @@ export class LlmService {
 
   private sleep(ms: number): Promise<void> {
     return new Promise((resolve) => setTimeout(resolve, ms));
+  }
+
+  /** 入力・認証などの4xxは再試行せず、タイムアウト・競合・レート制限・5xxだけ再試行する。 */
+  private isRetryable(error: unknown): boolean {
+    if (!error || typeof error !== 'object' || !('status' in error)) return true;
+    const status = (error as { status?: unknown }).status;
+    if (typeof status !== 'number') return true;
+    return status === 408 || status === 409 || status === 429 || status >= 500;
   }
 }

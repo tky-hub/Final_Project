@@ -62,6 +62,14 @@ describe('LlmService', () => {
     expect(mockProvider.callLLM).toHaveBeenCalledTimes(3);
   });
 
+  it('入力不正などの4xxは再試行しない', async () => {
+    const error = Object.assign(new Error('invalid request'), { status: 400 });
+    mockProvider.callLLM.mockRejectedValue(error);
+
+    await expect(service.callLLM('こんにちは')).rejects.toThrow('invalid request');
+    expect(mockProvider.callLLM).toHaveBeenCalledTimes(1);
+  });
+
   it('タイムアウト時間を超えたら、タイムアウトエラーになる', async () => {
     // 200ms待ってから成功する(タイムアウト設定100msより長い)プロバイダーを模擬
     mockProvider.callLLM.mockImplementation(
