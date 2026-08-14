@@ -1,4 +1,5 @@
 import type { SeedData, SeedMountain } from './seed-data';
+import { applyOfficialRouteResearch, makeOfficialRouteReferences } from './official-route-data';
 
 const VERIFIED_AT = '2026-08-10T00:00:00.000Z';
 const GSI_SOURCE = 'https://web2.gsi.go.jp/kihonjohochousa/kihonjohochousa41139.html';
@@ -163,7 +164,9 @@ function makeUnresearchedMountain(tuple: MountainTuple, id: string): SeedMountai
 }
 
 const hyakumeizanAdditions = hyakumeizan.flatMap((tuple, index) =>
-  existingHyakumeizan.has(tuple[0]) ? [] : [makeUnresearchedMountain(tuple, mountainId(index + 1))],
+  existingHyakumeizan.has(tuple[0])
+    ? []
+    : [applyOfficialRouteResearch(makeUnresearchedMountain(tuple, mountainId(index + 1)))],
 );
 
 const animeOnlyTuples: readonly MountainTuple[] = [
@@ -176,9 +179,11 @@ const animeOnlyTuples: readonly MountainTuple[] = [
 ] as const;
 
 const animeOnlyMountains = animeOnlyTuples.map((tuple, index) =>
-  makeUnresearchedMountain(
-    tuple,
-    `20000000-0000-4000-8000-${String(1201 + index).padStart(12, '0')}`,
+  applyOfficialRouteResearch(
+    makeUnresearchedMountain(
+      tuple,
+      `20000000-0000-4000-8000-${String(1201 + index).padStart(12, '0')}`,
+    ),
   ),
 );
 
@@ -289,6 +294,7 @@ export const mountainReferences: SeedData['mountainReferences'] = [
     note: `${name}の登場を公式ストーリー本文で確認`,
     verifiedAt: VERIFIED_AT,
   })),
+  ...makeOfficialRouteReferences(expandedMountains),
 ];
 
 export const sacredSiteReferences: SeedData['sacredSiteReferences'] = animeAppearances.map(
