@@ -286,6 +286,7 @@ export function validateSeedData(data: SeedData = seedData, now = new Date()): v
   const categoryIds = new Set(data.categories.map((category) => category.id));
   const equipmentIds = new Set(data.equipment.map((item) => item.id));
   const tagKeys = new Set<string>();
+  const referenceKeys = new Set<string>();
 
   for (const mountain of data.mountains) {
     const attributes = mountain.searchAttributes;
@@ -303,6 +304,14 @@ export function validateSeedData(data: SeedData = seedData, now = new Date()): v
       !PUBLIC_TRANSPORT_ACCESS_VALUES.includes(attributes.publicTransportAccess)
     ) {
       throw new Error(`${mountain.name} has invalid publicTransportAccess`);
+    }
+    const hasRouteValue = attributes.roundTripMinutes !== null;
+    if (
+      hasRouteValue !== (attributes.dayTripSuitable !== null) ||
+      hasRouteValue !== (attributes.publicTransportAccess !== null) ||
+      hasRouteValue !== (attributes.publicTransportNotes !== null)
+    ) {
+      throw new Error(`${mountain.name} has incomplete route attributes`);
     }
     assertHttpUrl(attributes.sourceUrl, `${mountain.name}.searchAttributes.sourceUrl`);
     assertVerifiedAt(attributes.verifiedAt, `${mountain.name}.searchAttributes.verifiedAt`, now);
@@ -337,6 +346,9 @@ export function validateSeedData(data: SeedData = seedData, now = new Date()): v
       throw new Error(`${reference.title} references an unknown mountain`);
     assertHttpUrl(reference.sourceUrl, `${reference.title}.sourceUrl`);
     assertVerifiedAt(reference.verifiedAt, `${reference.title}.verifiedAt`, now);
+    const key = `${reference.mountainId}:${reference.sourceType}:${reference.sourceUrl}`;
+    if (referenceKeys.has(key)) throw new Error(`duplicate mountain reference: ${key}`);
+    referenceKeys.add(key);
   }
   const siteIds = new Set(data.sacredSites.map((site) => site.id));
   for (const reference of data.sacredSiteReferences) {
