@@ -80,7 +80,7 @@ describe('admin places DTOs', () => {
 
   it('rejects out-of-range route time, unsupported transport and future verification', async () => {
     const input = validMountain();
-    input.searchAttributes.roundTripMinutes = 1441;
+    input.searchAttributes.roundTripMinutes = 10081;
     input.searchAttributes.publicTransportAccess = 'unknown';
     input.searchAttributes.verifiedAt = '2999-01-01T00:00:00.000Z';
     const errors = await validate(plainToInstance(CreateMountainDto, input));

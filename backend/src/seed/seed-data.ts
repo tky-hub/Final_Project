@@ -10,6 +10,7 @@ import {
   sacredSiteReferences,
   yamanosusumeSacredSites,
 } from './expanded-seed-data';
+import { MAX_ROUND_TRIP_MINUTES } from '../ai/recommendation/recommendation-data';
 
 export const ALLOWED_MOUNTAIN_TAG_CODES = ['autumn_leaves', 'scenic_view'] as const;
 export const PUBLIC_TRANSPORT_ACCESS_VALUES = ['good', 'limited', 'none'] as const;
@@ -34,6 +35,7 @@ interface SeedMountainTag {
 
 export interface SeedMountain {
   id: string;
+  recommendationEligible: boolean;
   name: string;
   nameKana: string;
   prefecture: string;
@@ -105,6 +107,7 @@ export const seedData: SeedData = {
   mountains: [
     {
       id: '20000000-0000-4000-8000-000000000001',
+      recommendationEligible: true,
       name: '高尾山',
       nameKana: 'たかおさん',
       prefecture: '東京都',
@@ -139,6 +142,7 @@ export const seedData: SeedData = {
     },
     {
       id: '20000000-0000-4000-8000-000000000002',
+      recommendationEligible: true,
       name: '筑波山',
       nameKana: 'つくばさん',
       prefecture: '茨城県',
@@ -291,10 +295,18 @@ export function validateSeedData(data: SeedData = seedData, now = new Date()): v
     const attributes = mountain.searchAttributes;
     if (!attributes) throw new Error(`${mountain.name} is missing search attributes`);
     if (
+      mountain.recommendationEligible &&
+      (attributes.roundTripMinutes === null ||
+        attributes.dayTripSuitable === null ||
+        attributes.publicTransportAccess === null)
+    ) {
+      throw new Error(`${mountain.name} has incomplete AI recommendation attributes`);
+    }
+    if (
       attributes.roundTripMinutes !== null &&
       (!Number.isInteger(attributes.roundTripMinutes) ||
         attributes.roundTripMinutes < 1 ||
-        attributes.roundTripMinutes > 1440)
+        attributes.roundTripMinutes > MAX_ROUND_TRIP_MINUTES)
     ) {
       throw new Error(`${mountain.name} has invalid roundTripMinutes`);
     }

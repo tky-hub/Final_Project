@@ -25,7 +25,12 @@ async function main(): Promise<void> {
         }
 
         for (const mountain of seedData.mountains) {
-          const { searchAttributes, tags, ...mountainData } = mountain;
+          const {
+            recommendationEligible: _recommendationEligible,
+            searchAttributes,
+            tags,
+            ...mountainData
+          } = mountain;
           await tx.mountain.upsert({
             where: { id: mountain.id },
             create: mountainData,

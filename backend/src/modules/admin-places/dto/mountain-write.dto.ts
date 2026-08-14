@@ -19,6 +19,7 @@ import {
   ValidateNested,
 } from 'class-validator';
 import { IsNotFutureDate } from './is-not-future-date.validator';
+import { MAX_ROUND_TRIP_MINUTES } from '../../../ai/recommendation/recommendation-data';
 
 export const MOUNTAIN_TAG_CODES = ['autumn_leaves', 'scenic_view'] as const;
 export const PUBLIC_TRANSPORT_ACCESS_VALUES = ['good', 'limited', 'none'] as const;
@@ -39,7 +40,7 @@ export class MountainSearchAttributesDto {
   @Type(() => Number)
   @IsInt()
   @Min(1)
-  @Max(1440)
+  @Max(MAX_ROUND_TRIP_MINUTES)
   roundTripMinutes!: number;
 
   @IsBoolean()
