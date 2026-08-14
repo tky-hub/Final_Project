@@ -32,6 +32,11 @@ const MENU_ITEMS = [
     title: 'お気に入り',
     description: 'お気に入りに登録した山と関連する聖地を確認します。',
   },
+  {
+    href: '/mypage/memories',
+    title: '登山・聖地巡礼の記録',
+    description: '投稿した写真や感想を、記録として振り返ります。',
+  },
 ] as const;
 
 export function MypageHome() {
