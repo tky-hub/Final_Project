@@ -1,5 +1,6 @@
 import { SeedData, seedData, validateSeedData } from './seed-data';
 import { hyakumeizan } from './expanded-seed-data';
+import { officialRouteResearch } from './official-route-data';
 
 function cloneSeedData(): SeedData {
   return structuredClone(seedData);
@@ -46,6 +47,64 @@ describe('MVP seed data', () => {
     );
     expect(references).toHaveLength(100);
     expect(new Set(references.map(({ mountainId }) => mountainId)).size).toBe(100);
+  });
+
+  it('completes the fixed 97-mountain official route research set without missing values', () => {
+    expect(officialRouteResearch).toHaveLength(97);
+    expect(new Set(officialRouteResearch.map(({ name }) => name)).size).toBe(97);
+
+    const targetNames = new Set(officialRouteResearch.map(({ name }) => name));
+    const targets = seedData.mountains.filter(({ name }) => targetNames.has(name));
+    expect(targets).toHaveLength(97);
+    expect(
+      targets.every(({ searchAttributes: attributes }) =>
+        [
+          attributes.roundTripMinutes,
+          attributes.dayTripSuitable,
+          attributes.publicTransportAccess,
+          attributes.publicTransportNotes,
+          attributes.sourceUrl,
+          attributes.verifiedAt,
+        ].every((value) => value !== null && value !== ''),
+      ),
+    ).toBe(true);
+
+    const officialRouteReferences = seedData.mountainReferences.filter(
+      ({ sourceType }) => sourceType === 'official_route',
+    );
+    expect(officialRouteReferences).toHaveLength(97);
+    expect(new Set(officialRouteReferences.map(({ mountainId }) => mountainId)).size).toBe(97);
+    expect(
+      targets.every((mountain) =>
+        seedData.mountainEquipment.some(({ mountainId }) => mountainId === mountain.id),
+      ),
+    ).toBe(true);
+  });
+
+  it('reports zero missing route fields for the fixed research set', () => {
+    const targetNames = new Set(officialRouteResearch.map(({ name }) => name));
+    const targets = seedData.mountains.filter(({ name }) => targetNames.has(name));
+    const missing = {
+      roundTripMinutes: targets.filter(
+        ({ searchAttributes }) => searchAttributes.roundTripMinutes === null,
+      ).length,
+      dayTripSuitable: targets.filter(
+        ({ searchAttributes }) => searchAttributes.dayTripSuitable === null,
+      ).length,
+      publicTransportAccess: targets.filter(
+        ({ searchAttributes }) => searchAttributes.publicTransportAccess === null,
+      ).length,
+      sourceUrl: targets.filter(({ searchAttributes }) => !searchAttributes.sourceUrl).length,
+      verifiedAt: targets.filter(({ searchAttributes }) => !searchAttributes.verifiedAt).length,
+    };
+    console.info('Issue 23 missing route fields:', missing);
+    expect(missing).toEqual({
+      roundTripMinutes: 0,
+      dayTripSuitable: 0,
+      publicTransportAccess: 0,
+      sourceUrl: 0,
+      verifiedAt: 0,
+    });
   });
 
   it('registers all official Yama no Susume mountains as mountains and sacred sites', () => {

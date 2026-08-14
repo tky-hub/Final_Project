@@ -1,10 +1,5 @@
-import type { MountainTagCode, PublicTransportAccess, SeedData, SeedMountain } from './seed-data';
-import {
-  HYAKUMEIZAN_ACCESS_SOURCE,
-  HYAKUMEIZAN_COURSE_SOURCE,
-  hyakumeizanPublicTransportAccess,
-  hyakumeizanResearch,
-} from './hyakumeizan-research-data';
+import type { MountainTagCode, SeedData, SeedMountain } from './seed-data';
+import { applyOfficialRouteResearch, makeOfficialRouteReferences } from './official-route-data';
 
 const VERIFIED_AT = '2026-08-10T00:00:00.000Z';
 const GSI_SOURCE = 'https://web2.gsi.go.jp/kihonjohochousa/kihonjohochousa41139.html';
@@ -144,11 +139,8 @@ function mountainId(index: number): string {
   return `20000000-0000-4000-8000-${String(1000 + index).padStart(12, '0')}`;
 }
 
-function makeHyakumeizanMountain(tuple: MountainTuple, id: string): SeedMountain {
+function makeRecommendationMountain(tuple: MountainTuple, id: string): SeedMountain {
   const [name, nameKana, prefecture, elevation, latitude, longitude] = tuple;
-  const research = hyakumeizanResearch[name];
-  if (!research) throw new Error(`missing Hyakumeizan recommendation research: ${name}`);
-  const publicTransportAccess = hyakumeizanPublicTransportAccess(name);
   return {
     id,
     recommendationEligible: true,
@@ -161,16 +153,11 @@ function makeHyakumeizanMountain(tuple: MountainTuple, id: string): SeedMountain
     latitude,
     longitude,
     searchAttributes: {
-      roundTripMinutes: research.roundTripMinutes,
-      dayTripSuitable: research.dayTripSuitable,
-      publicTransportAccess,
-      publicTransportNotes:
-        publicTransportAccess === 'good'
-          ? '通常時は鉄道・路線バス等で代表コースの登山口へアクセス可能。最新ダイヤは要確認。'
-          : publicTransportAccess === 'none'
-            ? '代表コースの登山口へ通常運行の公共交通がなく、自家用車・レンタカー等が必要。'
-            : '季節運行・予約・乗換等の制約があるため、出発前に最新の運行情報を確認してください。',
-      sourceUrl: HYAKUMEIZAN_COURSE_SOURCE,
+      roundTripMinutes: null,
+      dayTripSuitable: null,
+      publicTransportAccess: null,
+      publicTransportNotes: '公式ルート情報を適用してください。',
+      sourceUrl: GSI_SOURCE,
       verifiedAt: VERIFIED_AT,
     },
     tags: [],
@@ -178,7 +165,9 @@ function makeHyakumeizanMountain(tuple: MountainTuple, id: string): SeedMountain
 }
 
 const hyakumeizanAdditions = hyakumeizan.flatMap((tuple, index) =>
-  existingHyakumeizan.has(tuple[0]) ? [] : [makeHyakumeizanMountain(tuple, mountainId(index + 1))],
+  existingHyakumeizan.has(tuple[0])
+    ? []
+    : [applyOfficialRouteResearch(makeRecommendationMountain(tuple, mountainId(index + 1)))],
 );
 
 const animeOnlyTuples: readonly MountainTuple[] = [
@@ -190,79 +179,30 @@ const animeOnlyTuples: readonly MountainTuple[] = [
   ['天覚山', 'てんかくさん', '埼玉県', 445, '35.880665', '139.260839'],
 ] as const;
 
-interface AnimeMountainResearch {
-  roundTripMinutes: number;
-  publicTransportAccess: PublicTransportAccess;
-  sourceUrl: string;
-  tags: MountainTagCode[];
-}
-
-const animeMountainResearch: Record<(typeof animeOnlyTuples)[number][0], AnimeMountainResearch> = {
-  三つ峠山: {
-    roundTripMinutes: 240,
-    publicTransportAccess: 'limited',
-    sourceUrl: 'https://www.fujikyubus.co.jp/pdf/hikingbus/coursemap/area01_202307.pdf',
-    tags: ['scenic_view'],
-  },
-  愛宕山: {
-    roundTripMinutes: 10,
-    publicTransportAccess: 'good',
-    sourceUrl: 'https://www.city.minato.tokyo.jp/kyouikucenter/kodomo/kids/shizen/yama.html',
-    tags: [],
-  },
-  武甲山: {
-    roundTripMinutes: 360,
-    publicTransportAccess: 'none',
-    sourceUrl: 'https://www.town.yokoze.saitama.jp/yokoze/mayor/57412',
-    tags: [],
-  },
-  日和田山: {
-    roundTripMinutes: 130,
-    publicTransportAccess: 'good',
-    sourceUrl: 'https://www.city.hidaka.lg.jp/material/files/group/14/e-kikaku.pdf',
-    tags: ['scenic_view'],
-  },
-  御岳山: {
-    roundTripMinutes: 330,
-    publicTransportAccess: 'good',
-    sourceUrl: 'https://www.city.ome.tokyo.jp/site/omekanko/20258.html',
-    tags: ['autumn_leaves', 'scenic_view'],
-  },
-  天覚山: {
-    roundTripMinutes: 180,
-    publicTransportAccess: 'good',
-    sourceUrl: 'https://www.yamakei-online.com/yk_map/?latlon=35.880665,139.260839',
-    tags: [],
-  },
+const animeMountainTags: Record<(typeof animeOnlyTuples)[number][0], MountainTagCode[]> = {
+  三つ峠山: ['scenic_view'],
+  愛宕山: [],
+  武甲山: [],
+  日和田山: ['scenic_view'],
+  御岳山: ['autumn_leaves', 'scenic_view'],
+  天覚山: [],
 };
 
 const animeOnlyMountains = animeOnlyTuples.map((tuple, index): SeedMountain => {
-  const [name, nameKana, prefecture, elevation, latitude, longitude] = tuple;
-  const research = animeMountainResearch[name];
+  const researched = applyOfficialRouteResearch(
+    makeRecommendationMountain(
+      tuple,
+      `20000000-0000-4000-8000-${String(1201 + index).padStart(12, '0')}`,
+    ),
+  );
   return {
-    id: `20000000-0000-4000-8000-${String(1201 + index).padStart(12, '0')}`,
-    recommendationEligible: true,
-    name,
-    nameKana,
-    prefecture,
-    elevation,
+    ...researched,
     difficulty: 'beginner',
     recommendedSeason: '春・秋',
-    latitude,
-    longitude,
-    searchAttributes: {
-      roundTripMinutes: research.roundTripMinutes,
-      dayTripSuitable: true,
-      publicTransportAccess: research.publicTransportAccess,
-      publicTransportNotes:
-        '通常時の代表コース登山口へのアクセス区分。最新の運行情報は交通事業者で要確認。',
-      sourceUrl: research.sourceUrl,
-      verifiedAt: VERIFIED_AT,
-    },
-    tags: research.tags.map((tagCode) => ({
+    tags: animeMountainTags[tuple[0]].map((tagCode) => ({
       tagCode,
-      sourceUrl: research.sourceUrl,
-      verifiedAt: VERIFIED_AT,
+      sourceUrl: researched.searchAttributes.sourceUrl,
+      verifiedAt: researched.searchAttributes.verifiedAt,
     })),
   };
 });
@@ -365,43 +305,6 @@ export const mountainReferences: SeedData['mountainReferences'] = [
       verifiedAt: VERIFIED_AT,
     };
   }),
-  ...hyakumeizan.flatMap((tuple, index) => {
-    const [name] = tuple;
-    const existingId =
-      name === '筑波山'
-        ? '20000000-0000-4000-8000-000000000002'
-        : name === '大雪山'
-          ? '20000000-0000-4000-8000-000000000003'
-          : existingIds[name];
-    const extraExisting: Record<string, string> = {
-      岩木山: '20000000-0000-4000-8000-000000000007',
-      八甲田山: '20000000-0000-4000-8000-000000000008',
-      磐梯山: '20000000-0000-4000-8000-000000000010',
-      伊吹山: '20000000-0000-4000-8000-000000000012',
-      立山: '20000000-0000-4000-8000-000000000016',
-    };
-    const mountainIdValue = existingId ?? extraExisting[name] ?? mountainId(index + 1);
-    return [
-      {
-        id: `71000000-0000-4000-8000-${String(index + 1).padStart(12, '0')}`,
-        mountainId: mountainIdValue,
-        sourceType: 'course_guide',
-        title: `${name}：代表コース時間・参考日程`,
-        sourceUrl: HYAKUMEIZAN_COURSE_SOURCE,
-        note: '日帰り可否は山行中の宿泊要否で判定し、出発地からの移動時間は含めない。',
-        verifiedAt: VERIFIED_AT,
-      },
-      {
-        id: `72000000-0000-4000-8000-${String(index + 1).padStart(12, '0')}`,
-        mountainId: mountainIdValue,
-        sourceType: 'trailhead_access',
-        title: `${name}：登山口アクセス`,
-        sourceUrl: HYAKUMEIZAN_ACCESS_SOURCE,
-        note: '通常時の登山口アクセス区分。リアルタイム運行を保証しない。',
-        verifiedAt: VERIFIED_AT,
-      },
-    ];
-  }),
   ...animeAppearances.map(([name, sourceUrl, episode], index) => ({
     id: `70000000-0000-4000-8000-${String(201 + index).padStart(12, '0')}`,
     mountainId: mountainByName.get(name)!.id,
@@ -411,6 +314,7 @@ export const mountainReferences: SeedData['mountainReferences'] = [
     note: `${name}の登場を公式ストーリー本文で確認`,
     verifiedAt: VERIFIED_AT,
   })),
+  ...makeOfficialRouteReferences(expandedMountains),
 ];
 
 export const sacredSiteReferences: SeedData['sacredSiteReferences'] = animeAppearances.map(

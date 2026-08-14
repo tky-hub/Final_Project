@@ -115,6 +115,25 @@ async function main(): Promise<void> {
     console.log(
       `Seed completed: ${seedData.mountains.length} mountains, ${seedData.sacredSites.length} sacred sites.`,
     );
+    const missing = seedData.mountains.reduce(
+      (counts, mountain) => {
+        const attributes = mountain.searchAttributes;
+        if (attributes.roundTripMinutes === null) counts.roundTripMinutes += 1;
+        if (attributes.dayTripSuitable === null) counts.dayTripSuitable += 1;
+        if (attributes.publicTransportAccess === null) counts.publicTransportAccess += 1;
+        if (!attributes.sourceUrl) counts.sourceUrl += 1;
+        if (!attributes.verifiedAt) counts.verifiedAt += 1;
+        return counts;
+      },
+      {
+        roundTripMinutes: 0,
+        dayTripSuitable: 0,
+        publicTransportAccess: 0,
+        sourceUrl: 0,
+        verifiedAt: 0,
+      },
+    );
+    console.log('Missing mountain route fields:', missing);
   } finally {
     await prisma.$disconnect();
   }
