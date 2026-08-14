@@ -1,4 +1,4 @@
-import type { SeedData, SeedMountain } from './seed-data';
+import type { MountainTagCode, SeedData, SeedMountain } from './seed-data';
 import { applyOfficialRouteResearch, makeOfficialRouteReferences } from './official-route-data';
 
 const VERIFIED_AT = '2026-08-10T00:00:00.000Z';
@@ -139,10 +139,11 @@ function mountainId(index: number): string {
   return `20000000-0000-4000-8000-${String(1000 + index).padStart(12, '0')}`;
 }
 
-function makeUnresearchedMountain(tuple: MountainTuple, id: string): SeedMountain {
+function makeRecommendationMountain(tuple: MountainTuple, id: string): SeedMountain {
   const [name, nameKana, prefecture, elevation, latitude, longitude] = tuple;
   return {
     id,
+    recommendationEligible: true,
     name,
     nameKana,
     prefecture,
@@ -155,7 +156,7 @@ function makeUnresearchedMountain(tuple: MountainTuple, id: string): SeedMountai
       roundTripMinutes: null,
       dayTripSuitable: null,
       publicTransportAccess: null,
-      publicTransportNotes: '代表ルートの公式情報を確認後に更新してください。',
+      publicTransportNotes: '公式ルート情報を適用してください。',
       sourceUrl: GSI_SOURCE,
       verifiedAt: VERIFIED_AT,
     },
@@ -166,7 +167,7 @@ function makeUnresearchedMountain(tuple: MountainTuple, id: string): SeedMountai
 const hyakumeizanAdditions = hyakumeizan.flatMap((tuple, index) =>
   existingHyakumeizan.has(tuple[0])
     ? []
-    : [applyOfficialRouteResearch(makeUnresearchedMountain(tuple, mountainId(index + 1)))],
+    : [applyOfficialRouteResearch(makeRecommendationMountain(tuple, mountainId(index + 1)))],
 );
 
 const animeOnlyTuples: readonly MountainTuple[] = [
@@ -178,14 +179,33 @@ const animeOnlyTuples: readonly MountainTuple[] = [
   ['天覚山', 'てんかくさん', '埼玉県', 445, '35.880665', '139.260839'],
 ] as const;
 
-const animeOnlyMountains = animeOnlyTuples.map((tuple, index) =>
-  applyOfficialRouteResearch(
-    makeUnresearchedMountain(
+const animeMountainTags: Record<(typeof animeOnlyTuples)[number][0], MountainTagCode[]> = {
+  三つ峠山: ['scenic_view'],
+  愛宕山: [],
+  武甲山: [],
+  日和田山: ['scenic_view'],
+  御岳山: ['autumn_leaves', 'scenic_view'],
+  天覚山: [],
+};
+
+const animeOnlyMountains = animeOnlyTuples.map((tuple, index): SeedMountain => {
+  const researched = applyOfficialRouteResearch(
+    makeRecommendationMountain(
       tuple,
       `20000000-0000-4000-8000-${String(1201 + index).padStart(12, '0')}`,
     ),
-  ),
-);
+  );
+  return {
+    ...researched,
+    difficulty: 'beginner',
+    recommendedSeason: '春・秋',
+    tags: animeMountainTags[tuple[0]].map((tagCode) => ({
+      tagCode,
+      sourceUrl: researched.searchAttributes.sourceUrl,
+      verifiedAt: researched.searchAttributes.verifiedAt,
+    })),
+  };
+});
 
 export const expandedMountains: SeedMountain[] = [...hyakumeizanAdditions, ...animeOnlyMountains];
 

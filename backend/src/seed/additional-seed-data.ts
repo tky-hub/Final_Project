@@ -35,6 +35,7 @@ function fixedId(prefix: '2' | '3' | '5', index: number): string {
 function makeMountain(input: MountainInput): SeedMountain {
   return {
     id: fixedId('2', input.index),
+    recommendationEligible: true,
     name: input.name,
     nameKana: input.nameKana,
     prefecture: input.prefecture,

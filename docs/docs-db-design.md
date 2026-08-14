@@ -129,7 +129,7 @@
 | カラム名 | 型 | NULL | PK/FK | 説明 |
 |---|---|---|---|---|
 | mountain_id | UUID / BIGINT | NOT NULL | PK、FK → mountains.id | 対象の山 |
-| round_trip_minutes | INTEGER | NOT NULL | | 代表コースの標準往復所要時間。1～1,440分 |
+| round_trip_minutes | INTEGER | NOT NULL | | 代表コースの標準往復所要時間。複数日コースを含む1～10,080分（7日） |
 | day_trip_suitable | BOOLEAN | NOT NULL | | 代表コースを宿泊なしで完結できるか。出発地からの移動時間を含む保証ではない |
 | public_transport_access | VARCHAR | NOT NULL | | `good`／`limited`／`none`。登山口までの通常時の公共交通アクセス区分 |
 | public_transport_notes | TEXT | NULL可 | | 最寄り駅・バス停、乗換等の確認済み補足。リアルタイム運行情報は扱わない |

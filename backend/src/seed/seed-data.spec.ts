@@ -9,6 +9,25 @@ function cloneSeedData(): SeedData {
 describe('MVP seed data', () => {
   it('contains complete and valid AI recommendation data for every seeded mountain', () => {
     expect(() => validateSeedData()).not.toThrow();
+    expect(seedData.mountains).toHaveLength(118);
+    expect(seedData.mountains.every(({ recommendationEligible }) => recommendationEligible)).toBe(
+      true,
+    );
+    expect(
+      seedData.mountains.every(
+        ({ searchAttributes }) =>
+          searchAttributes.roundTripMinutes !== null &&
+          searchAttributes.dayTripSuitable !== null &&
+          searchAttributes.publicTransportAccess !== null &&
+          searchAttributes.sourceUrl.length > 0 &&
+          searchAttributes.verifiedAt.length > 0,
+      ),
+    ).toBe(true);
+    expect(
+      new Set(
+        seedData.mountains.map(({ searchAttributes }) => searchAttributes.publicTransportAccess),
+      ),
+    ).toEqual(new Set(['good', 'limited', 'none']));
   });
 
   it('contains the curated Excel dataset without duplicating Takao or Tsukuba', () => {
@@ -118,6 +137,13 @@ describe('MVP seed data', () => {
     data.mountains[0].searchAttributes = undefined as never;
 
     expect(() => validateSeedData(data)).toThrow('missing search attributes');
+  });
+
+  it('rejects incomplete attributes on a recommendation target', () => {
+    const data = cloneSeedData();
+    data.mountains[0].searchAttributes.dayTripSuitable = null;
+
+    expect(() => validateSeedData(data)).toThrow('incomplete AI recommendation attributes');
   });
 
   it('rejects duplicate mountain tags', () => {
