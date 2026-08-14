@@ -1,13 +1,11 @@
 // frontend/app/page.tsx
 'use client';
 
-import { CategoryFilter } from '@/features/home/CategoryFilter';
 import { SafetyNotice } from '@/components/SafetyNotice';
 import { AnnouncementsSection } from '@/features/home/AnnouncementsSection';
 import { HomeFilterProvider } from '@/features/home/HomeFilterProvider';
+import { HomeSearch } from '@/features/home/HomeSearch';
 import { MainMap } from '@/features/home/MainMap';
-import { SearchBar } from '@/features/home/SearchBar';
-import { SearchStatusMessage } from '@/features/home/SearchStatusMessage';
 import { SacredPlaceModal } from '@/features/sacred-place/SacredPlaceModal';
 import type { MapPin } from '@/types/map-pin';
 import type { SacredPlace } from '@/types/sacred-place';
@@ -22,9 +20,7 @@ export default function HomePage() {
       <div className="flex flex-col gap-4 px-4 pt-4 pb-8">
         <SafetyNotice />
         <AnnouncementsSection />
-        <SearchBar />
-        <CategoryFilter />
-        <SearchStatusMessage />
+        <HomeSearch />
         <MainMap onPinClick={setSelectedPin} />
       </div>
 

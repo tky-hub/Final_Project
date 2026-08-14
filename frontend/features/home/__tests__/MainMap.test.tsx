@@ -29,6 +29,9 @@ describe('MainMap', () => {
       isLoading: false,
       errorMessage: null,
       search: vi.fn(),
+      highlightedPlaceIds: [],
+      highlightPlaces: vi.fn(),
+      clearHighlightedPlaces: vi.fn(),
     });
   });
 
@@ -61,5 +64,58 @@ describe('MainMap', () => {
     ).toBeInTheDocument();
     expect(screen.queryAllByRole('button')).toHaveLength(0);
     expect(screen.queryByText(/開発用|仮ピン/)).not.toBeInTheDocument();
+  });
+
+  it('AI推薦の関連聖地ピンだけを強調する', async () => {
+    vi.mocked(useHomeFilter).mockReturnValue({
+      keyword: '',
+      setKeyword: vi.fn(),
+      categories: [],
+      categoriesErrorMessage: null,
+      selectedCategoryId: null,
+      selectCategory: vi.fn(),
+      places: [],
+      isLoading: false,
+      errorMessage: null,
+      search: vi.fn(),
+      highlightedPlaceIds: ['site-1'],
+      highlightPlaces: vi.fn(),
+      clearHighlightedPlaces: vi.fn(),
+    });
+    vi.mocked(fetchMapPins).mockResolvedValue([
+      {
+        id: 'site-1',
+        name: '推薦された聖地',
+        prefecture: '東京都',
+        lat: 35.625,
+        lng: 139.244,
+        thumbnailUrl: null,
+        isSeed: true,
+        authorId: null,
+      },
+      {
+        id: 'site-2',
+        name: '推薦対象外の聖地',
+        prefecture: '神奈川県',
+        lat: 35.3,
+        lng: 139.1,
+        thumbnailUrl: null,
+        isSeed: true,
+        authorId: null,
+      },
+    ]);
+
+    render(<MainMap onPinClick={vi.fn()} />);
+
+    expect(
+      await screen.findByText('AI推薦に関連する聖地ピンを強調しています'),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: '推薦された聖地' })).toHaveAttribute(
+      'aria-current',
+      'true',
+    );
+    expect(screen.getByRole('button', { name: '推薦対象外の聖地' })).not.toHaveAttribute(
+      'aria-current',
+    );
   });
 });
