@@ -15,6 +15,9 @@ describe('MapPinsService', () => {
     longitude: 139.7671,
     createdBy: null,
   };
+  const visibleSiteWhere = {
+    OR: [{ createdBy: null }, { posts: { some: { deletedAt: null } } }],
+  };
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
@@ -37,7 +40,7 @@ describe('MapPinsService', () => {
     const query = new FindMapPinsQueryDto();
     const result = await service.findAll(query);
 
-    expect(prisma.sacredSite.findMany).toHaveBeenCalledWith({ where: {} });
+    expect(prisma.sacredSite.findMany).toHaveBeenCalledWith({ where: visibleSiteWhere });
     expect(result).toEqual([
       {
         id: 'a1b2c3d4-e5f6-4a1b-8c2d-1234567890ab',
@@ -58,7 +61,7 @@ describe('MapPinsService', () => {
     await service.findAll(query);
 
     expect(prisma.sacredSite.findMany).toHaveBeenCalledWith({
-      where: { id: mockSite.id },
+      where: { ...visibleSiteWhere, id: mockSite.id },
     });
   });
 
@@ -74,6 +77,7 @@ describe('MapPinsService', () => {
 
     expect(prisma.sacredSite.findMany).toHaveBeenCalledWith({
       where: {
+        ...visibleSiteWhere,
         latitude: { gte: 35, lte: 36 },
         longitude: { gte: 139, lte: 140 },
       },
@@ -88,7 +92,7 @@ describe('MapPinsService', () => {
     query.neLat = 36;
     await service.findAll(query);
 
-    expect(prisma.sacredSite.findMany).toHaveBeenCalledWith({ where: {} });
+    expect(prisma.sacredSite.findMany).toHaveBeenCalledWith({ where: visibleSiteWhere });
   });
 
   it('該当する聖地が無い場合、空配列を返す', async () => {
@@ -107,5 +111,15 @@ describe('MapPinsService', () => {
     const result = await service.findAll(query);
 
     expect(result[0].isSeed).toBe(false);
+  });
+
+  it('投稿がないユーザー作成聖地を除外する条件で検索する', async () => {
+    prisma.sacredSite.findMany.mockResolvedValue([]);
+
+    await service.findAll(new FindMapPinsQueryDto());
+
+    expect(prisma.sacredSite.findMany).toHaveBeenCalledWith({
+      where: visibleSiteWhere,
+    });
   });
 });

@@ -24,6 +24,7 @@ export class MapPinsService {
 
     const sites = await this.prisma.sacredSite.findMany({
       where: {
+        OR: [{ createdBy: null }, { posts: { some: { deletedAt: null } } }],
         ...(query.siteId && { id: query.siteId }),
         ...(hasBoundingBox && {
           latitude: { gte: query.swLat, lte: query.neLat },
