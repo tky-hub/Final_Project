@@ -88,6 +88,10 @@ describe('PostCreateForm', () => {
       }),
     );
     expect(await screen.findByText('写真を投稿しました')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: '自分の記録へ' })).toHaveAttribute(
+      'href',
+      '/mypage/memories',
+    );
   });
 
   it('登録済み聖地と一致しない候補は位置情報を渡して新規聖地として投稿する', async () => {

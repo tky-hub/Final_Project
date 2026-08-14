@@ -270,7 +270,7 @@ export function PostCreateForm() {
             >
               地図で確認する
             </Link>
-            <Link className="text-secondary px-4 py-2 font-bold underline" href="/mypage">
+            <Link className="text-secondary px-4 py-2 font-bold underline" href="/mypage/memories">
               自分の記録へ
             </Link>
           </div>
