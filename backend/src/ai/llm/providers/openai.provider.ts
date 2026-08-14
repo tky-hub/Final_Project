@@ -33,13 +33,27 @@ export class OpenAiProvider implements LlmProvider {
         ...(system ? [{ role: 'system' as const, content: system }] : []),
         { role: 'user' as const, content: prompt },
       ],
-      max_tokens: options?.maxTokens,
+      max_completion_tokens: options?.maxTokens,
       temperature: options?.temperature,
+      reasoning_effort: options?.reasoningEffort,
+      response_format: options?.responseSchema
+        ? {
+            type: 'json_schema',
+            json_schema: {
+              name: options.responseSchema.name,
+              strict: true,
+              schema: options.responseSchema.schema,
+            },
+          }
+        : undefined,
     });
 
-    const content = response.choices[0]?.message?.content;
+    const choice = response.choices[0];
+    const content = choice?.message?.content;
     if (!content) {
-      this.logger.error('OpenAIから空のレスポンスが返却されました');
+      this.logger.error(
+        `OpenAIから空のレスポンスが返却されました(finish_reason=${choice?.finish_reason ?? 'unknown'})`,
+      );
       throw new Error('OpenAIから有効な応答が得られませんでした');
     }
 

@@ -1,4 +1,4 @@
-import type { MountainTagCode, PublicTransportAccess, SeedData } from './seed-data';
+import type { MountainTagCode, PublicTransportAccess, SacredSiteType, SeedData } from './seed-data';
 
 const VERIFIED_AT = '2026-08-10T00:00:00.000Z';
 const NATURAL_CATEGORY_ID = '10000000-0000-4000-8000-000000000002';
@@ -409,6 +409,8 @@ interface SiteInput {
   name: string;
   categoryId: string;
   description: string;
+  sacredSiteType?: SacredSiteType;
+  workTitle?: string;
   prefecture: string;
   latitude: string;
   longitude: string;
@@ -421,6 +423,8 @@ function makeSite(input: SiteInput): SeedSacredSite {
     name: input.name,
     categoryId: input.categoryId,
     description: input.description,
+    sacredSiteType: input.sacredSiteType ?? null,
+    workTitle: input.workTitle ?? null,
     prefecture: input.prefecture,
     latitude: input.latitude,
     longitude: input.longitude,
@@ -476,6 +480,7 @@ export const additionalSacredSites: SeedSacredSite[] = [
     name: '岩木山神社',
     categoryId: RELIGIOUS_CATEGORY_ID,
     description: '岩木山の南東麓に鎮座し、津軽の山岳信仰を伝える神社。',
+    sacredSiteType: 'shrine',
     prefecture: '青森県',
     latitude: '40.620600',
     longitude: '140.341300',
@@ -546,6 +551,7 @@ export const additionalSacredSites: SeedSacredSite[] = [
     name: '比叡山延暦寺',
     categoryId: RELIGIOUS_CATEGORY_ID,
     description: '比叡山に広がる天台宗の総本山で、長い山岳修行と祈りの歴史を伝える。',
+    sacredSiteType: 'temple',
     prefecture: '滋賀県',
     latitude: '35.070400',
     longitude: '135.841100',
@@ -578,6 +584,7 @@ export const additionalSacredSites: SeedSacredSite[] = [
     name: '書寫山圓教寺',
     categoryId: RELIGIOUS_CATEGORY_ID,
     description: '書写山山上に伽藍が広がる古刹で、「西の比叡山」とも称される。',
+    sacredSiteType: 'temple',
     prefecture: '兵庫県',
     latitude: '34.889400',
     longitude: '134.657700',
@@ -629,6 +636,7 @@ export const additionalSacredSites: SeedSacredSite[] = [
     name: '宮地嶽神社（大畑）',
     categoryId: RELIGIOUS_CATEGORY_ID,
     description: '大畑駅近くの斜面に鎮座する地域の神社。Excel資料の巡礼候補として収録。',
+    sacredSiteType: 'shrine',
     prefecture: '熊本県',
     latitude: '32.155600',
     longitude: '130.787900',
@@ -639,6 +647,7 @@ export const additionalSacredSites: SeedSacredSite[] = [
     name: '市房山神宮',
     categoryId: RELIGIOUS_CATEGORY_ID,
     description: '市房山の登山道沿いに鎮座し、巨木の森と山岳信仰の歴史を伝える。',
+    sacredSiteType: 'shrine',
     prefecture: '熊本県',
     latitude: '32.306000',
     longitude: '131.103000',
@@ -649,6 +658,7 @@ export const additionalSacredSites: SeedSacredSite[] = [
     name: '上色見熊野座神社',
     categoryId: RELIGIOUS_CATEGORY_ID,
     description: '杉木立と石灯籠が続く参道の先に社殿と穿戸磐がある高森町の神社。',
+    sacredSiteType: 'shrine',
     prefecture: '熊本県',
     latitude: '32.845500',
     longitude: '131.160100',
@@ -659,6 +669,7 @@ export const additionalSacredSites: SeedSacredSite[] = [
     name: '宝満宮竈門神社',
     categoryId: RELIGIOUS_CATEGORY_ID,
     description: '宝満山の麓に鎮座し、正面登山道の起点となる神社。',
+    sacredSiteType: 'shrine',
     prefecture: '福岡県',
     latitude: '33.521100',
     longitude: '130.533100',

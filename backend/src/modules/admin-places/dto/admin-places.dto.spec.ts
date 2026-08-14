@@ -78,6 +78,17 @@ describe('admin places DTOs', () => {
     await expect(validate(dto)).resolves.toHaveLength(0);
   });
 
+  it('accepts structured sacred-site metadata and rejects unsupported types', async () => {
+    const valid = plainToInstance(UpdateSacredPlaceDto, {
+      sacredSiteType: 'anime',
+      workTitle: 'ヤマノススメ Next Summit',
+    });
+    await expect(validate(valid)).resolves.toHaveLength(0);
+
+    const invalid = plainToInstance(UpdateSacredPlaceDto, { sacredSiteType: 'castle' });
+    expect((await validate(invalid)).map((error) => error.property)).toContain('sacredSiteType');
+  });
+
   it('rejects out-of-range route time, unsupported transport and future verification', async () => {
     const input = validMountain();
     input.searchAttributes.roundTripMinutes = 10081;

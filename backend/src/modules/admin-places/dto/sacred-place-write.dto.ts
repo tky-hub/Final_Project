@@ -2,6 +2,7 @@ import { Transform, Type } from 'class-transformer';
 import { PartialType } from '@nestjs/swagger';
 import {
   IsNotEmpty,
+  IsIn,
   IsNumber,
   IsOptional,
   IsString,
@@ -11,6 +12,9 @@ import {
   MaxLength,
   Min,
 } from 'class-validator';
+
+export const SACRED_SITE_TYPES = ['anime', 'drama', 'shrine', 'temple'] as const;
+export type SacredSiteType = (typeof SACRED_SITE_TYPES)[number];
 
 function trim(value: unknown): unknown {
   return typeof value === 'string' ? value.trim() : value;
@@ -53,6 +57,17 @@ export class SacredPlaceWriteDto {
   @IsString()
   @MaxLength(100)
   annictWorkId?: string | null;
+
+  @Transform(({ value }: { value: unknown }) => emptyToNull(value))
+  @IsOptional()
+  @IsIn(SACRED_SITE_TYPES)
+  sacredSiteType?: SacredSiteType | null;
+
+  @Transform(({ value }: { value: unknown }) => emptyToNull(value))
+  @IsOptional()
+  @IsString()
+  @MaxLength(200)
+  workTitle?: string | null;
 
   @Type(() => Number)
   @IsNumber({ maxDecimalPlaces: 6 })

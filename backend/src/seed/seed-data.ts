@@ -14,9 +14,11 @@ import { MAX_ROUND_TRIP_MINUTES } from '../ai/recommendation/recommendation-data
 
 export const ALLOWED_MOUNTAIN_TAG_CODES = ['autumn_leaves', 'scenic_view'] as const;
 export const PUBLIC_TRANSPORT_ACCESS_VALUES = ['good', 'limited', 'none'] as const;
+export const SACRED_SITE_TYPE_VALUES = ['anime', 'drama', 'shrine', 'temple'] as const;
 
 export type MountainTagCode = (typeof ALLOWED_MOUNTAIN_TAG_CODES)[number];
 export type PublicTransportAccess = (typeof PUBLIC_TRANSPORT_ACCESS_VALUES)[number];
+export type SacredSiteType = (typeof SACRED_SITE_TYPE_VALUES)[number];
 
 interface SeedSearchAttributes {
   roundTripMinutes: number | null;
@@ -57,6 +59,8 @@ export interface SeedData {
     name: string;
     categoryId: string;
     description: string;
+    sacredSiteType: SacredSiteType | null;
+    workTitle: string | null;
     prefecture: string;
     latitude: string;
     longitude: string;
@@ -182,6 +186,8 @@ export const seedData: SeedData = {
       name: '高尾山薬王院',
       categoryId: '10000000-0000-4000-8000-000000000001',
       description: '高尾山の中腹に位置し、山岳信仰の歴史を伝える寺院。',
+      sacredSiteType: 'temple',
+      workTitle: null,
       prefecture: '東京都',
       latitude: '35.630913',
       longitude: '139.256189',
@@ -193,6 +199,8 @@ export const seedData: SeedData = {
       name: '筑波山神社',
       categoryId: '10000000-0000-4000-8000-000000000001',
       description: '筑波山を御神体として仰ぐ、長い歴史を持つ神社。',
+      sacredSiteType: 'shrine',
+      workTitle: null,
       prefecture: '茨城県',
       latitude: '36.213333',
       longitude: '140.101944',
@@ -345,6 +353,10 @@ export function validateSeedData(data: SeedData = seedData, now = new Date()): v
       throw new Error(`${site.name} references an unknown mountain`);
     if (!categoryIds.has(site.categoryId))
       throw new Error(`${site.name} references an unknown category`);
+    if (site.sacredSiteType !== null && !SACRED_SITE_TYPE_VALUES.includes(site.sacredSiteType))
+      throw new Error(`${site.name} has invalid sacredSiteType`);
+    if (site.workTitle !== null && !['anime', 'drama'].includes(site.sacredSiteType ?? ''))
+      throw new Error(`${site.name} has workTitle without an anime/drama type`);
   }
   for (const item of data.mountainEquipment) {
     if (!mountainIds.has(item.mountainId))
