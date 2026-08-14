@@ -21,7 +21,7 @@ type MainMapProps = {
 };
 
 export function MainMap({ onPinClick }: MainMapProps) {
-  const { keyword, selectedCategoryId, places } = useHomeFilter();
+  const { keyword, selectedCategoryId, places, highlightedPlaceIds } = useHomeFilter();
   const { data: session } = authClient.useSession();
   const [mapPins, setMapPins] = useState<MapPin[]>([]);
   const [pinErrorMessage, setPinErrorMessage] = useState<string | null>(null);
@@ -47,7 +47,13 @@ export function MainMap({ onPinClick }: MainMapProps) {
     };
   }, []);
 
-  const displayedPins: (MapPin | SacredPlace)[] = isFiltering ? places : mapPins;
+  const isHighlightingRecommendations = highlightedPlaceIds.length > 0;
+  const highlightedPlaceIdSet = new Set(highlightedPlaceIds);
+  const displayedPins: (MapPin | SacredPlace)[] = isHighlightingRecommendations
+    ? mapPins
+    : isFiltering
+      ? places
+      : mapPins;
 
   // クリックされたピンを最前面に表示するためのID
   const [activePinId, setActivePinId] = useState<string | null>(null);
@@ -184,7 +190,12 @@ export function MainMap({ onPinClick }: MainMapProps) {
   };
 
   return (
-    <div className="mx-auto w-full max-w-2xl">
+    <div id="main-map" className="mx-auto w-full max-w-2xl" tabIndex={-1}>
+      {isHighlightingRecommendations && (
+        <p role="status" className="text-secondary mb-2 text-center text-sm font-bold">
+          AI推薦に関連する聖地ピンを強調しています
+        </p>
+      )}
       <div
         ref={viewportRef}
         className="relative touch-none overflow-hidden select-none"
@@ -215,6 +226,7 @@ export function MainMap({ onPinClick }: MainMapProps) {
             const { x, y } = latLngToXY(pin.lat, pin.lng);
             const isOwnPost = !!session && pin.authorId === session.user.id;
             const pinImageSrc = isOwnPost ? '/images/pin02.png' : '/images/pin01.png';
+            const isHighlighted = highlightedPlaceIdSet.has(pin.id);
 
             return (
               <button
@@ -223,8 +235,15 @@ export function MainMap({ onPinClick }: MainMapProps) {
                 onClick={() => handlePinButtonClick(pin)}
                 onMouseEnter={() => setActivePinId(pin.id)}
                 style={{ left: `${x}%`, top: `${y}%` }}
-                className="absolute -translate-x-1/2 -translate-y-full"
+                className={`absolute -translate-x-1/2 -translate-y-full rounded-full transition-all ${
+                  isHighlighted
+                    ? 'bg-accent/55 z-20 scale-150 p-1 ring-2 ring-white'
+                    : isHighlightingRecommendations
+                      ? 'opacity-25'
+                      : ''
+                }`}
                 aria-label={pin.name}
+                aria-current={isHighlighted ? 'true' : undefined}
               >
                 <Image
                   src={pinImageSrc}

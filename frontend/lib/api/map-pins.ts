@@ -1,6 +1,8 @@
 // frontend/lib/api/map-pins.ts
 import type { MapPin } from '@/types/map-pin';
 
+const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001';
+
 type FetchMapPinsParams = {
   siteId?: string;
   // bounding box（表示範囲）での絞り込み。地図の拡大・縮小対応時に使用
@@ -18,7 +20,7 @@ export async function fetchMapPins(params: FetchMapPinsParams = {}): Promise<Map
   }
 
   const queryString = query.toString();
-  const url = `/api/map/pins${queryString ? `?${queryString}` : ''}`;
+  const url = `${API_BASE_URL}/api/map/pins${queryString ? `?${queryString}` : ''}`;
 
   // ゲスト/会員での閲覧可能ピンの出し分けは、認証セッション（Cookie）に基づき
   // バックエンド側で行われる想定。credentials: 'include' でセッションCookieを送信する。

@@ -18,6 +18,9 @@ type HomeFilterContextValue = {
   isLoading: boolean;
   errorMessage: string | null;
   search: () => void;
+  highlightedPlaceIds: string[];
+  highlightPlaces: (placeIds: string[]) => void;
+  clearHighlightedPlaces: () => void;
 };
 
 const HomeFilterContext = createContext<HomeFilterContextValue | null>(null);
@@ -30,6 +33,7 @@ export function HomeFilterProvider({ children }: { children: ReactNode }) {
   const [places, setPlaces] = useState<SacredPlace[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [highlightedPlaceIds, setHighlightedPlaceIds] = useState<string[]>([]);
 
   useEffect(() => {
     fetchCategories()
@@ -88,11 +92,13 @@ export function HomeFilterProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const search = useCallback(() => {
+    setHighlightedPlaceIds([]);
     runSearch(keyword.trim(), selectedCategoryId);
   }, [keyword, selectedCategoryId, runSearch]);
 
   const selectCategory = useCallback(
     (categoryId: string | null) => {
+      setHighlightedPlaceIds([]);
       setSelectedCategoryId(categoryId);
       runSearch(keyword.trim(), categoryId);
     },
@@ -110,6 +116,9 @@ export function HomeFilterProvider({ children }: { children: ReactNode }) {
     isLoading,
     errorMessage,
     search,
+    highlightedPlaceIds,
+    highlightPlaces: setHighlightedPlaceIds,
+    clearHighlightedPlaces: () => setHighlightedPlaceIds([]),
   };
 
   return <HomeFilterContext.Provider value={value}>{children}</HomeFilterContext.Provider>;
