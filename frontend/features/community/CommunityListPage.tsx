@@ -188,20 +188,23 @@ export function CommunityListPage() {
             />
           </label>
         </div>
-        <div className="flex gap-3">
+        <div className="flex flex-col gap-3 sm:flex-row">
           <button
             type="submit"
-            className="bg-secondary text-txt-sub rounded-xl px-5 py-2.5 font-semibold"
+            className="bg-secondary text-txt-sub min-h-11 rounded-xl px-5 py-2.5 text-center font-semibold"
           >
             検索する
           </button>
-          <Link href={pathname} className="border-gray-scale rounded-xl border px-5 py-2.5">
+          <Link
+            href={pathname}
+            className="border-gray-scale min-h-11 rounded-xl border px-5 py-2.5 text-center"
+          >
             条件をクリア
           </Link>
         </div>
       </form>
 
-      <div className="mt-7 flex items-end justify-between">
+      <div className="mt-7 flex flex-wrap items-end justify-between gap-3">
         <div>
           <p className="text-secondary text-sm font-semibold">最新コメント順</p>
           <h2 className="text-2xl font-bold">スレッド一覧</h2>

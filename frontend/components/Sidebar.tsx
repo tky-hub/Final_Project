@@ -45,7 +45,9 @@ export function Sidebar() {
 
       {/* サイドバー本体：左からスライドイン */}
       <aside
-        className={`bg-bg/90 text-txt-main fixed top-0 left-0 z-50 h-full w-64 transform shadow-lg transition-transform duration-300 ease-in-out ${
+        aria-hidden={!isOpen}
+        inert={!isOpen}
+        className={`bg-bg/95 text-txt-main fixed top-0 left-0 z-50 h-full w-[min(85vw,16rem)] transform overflow-y-auto overscroll-contain shadow-lg transition-transform duration-300 ease-in-out ${
           isOpen ? 'translate-x-0' : '-translate-x-full'
         }`}
       >

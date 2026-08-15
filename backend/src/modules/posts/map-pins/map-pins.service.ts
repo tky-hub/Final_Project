@@ -8,7 +8,8 @@ export class MapPinsService {
   constructor(private readonly prisma: PrismaService) {}
 
   /**
-   * 地図表示用のピン一覧を取得する（bounding box・聖地IDでの絞り込み対応）。
+   * 公開中の山を1座1ピンで取得し、投稿のあるユーザー作成聖地を追加する。
+   * bounding box・聖地IDでの絞り込みにも対応する。
    *
    * 【bounding boxについて】
    * neLat/neLng/swLat/swLngが4つとも指定された場合のみ、範囲での絞り込みを行う。
@@ -22,24 +23,80 @@ export class MapPinsService {
       query.swLat !== undefined &&
       query.swLng !== undefined;
 
-    const sites = await this.prisma.sacredSite.findMany({
-      where: {
-        OR: [{ createdBy: null }, { posts: { some: { deletedAt: null } } }],
-        ...(query.siteId && { id: query.siteId }),
-        ...(hasBoundingBox && {
-          latitude: { gte: query.swLat, lte: query.neLat },
-          longitude: { gte: query.swLng, lte: query.neLng },
-        }),
-      },
-    });
+    const visibleSiteWhere = {
+      isPublished: true,
+      OR: [{ createdBy: null }, { posts: { some: { deletedAt: null } } }],
+      ...(query.siteId && { id: query.siteId }),
+    };
 
-    return sites.map((site) => ({
+    const userSiteWhere = {
+      isPublished: true,
+      createdBy: { not: null },
+      posts: { some: { deletedAt: null } },
+      ...(query.siteId && { id: query.siteId }),
+      ...(hasBoundingBox && {
+        latitude: { gte: query.swLat, lte: query.neLat },
+        longitude: { gte: query.swLng, lte: query.neLng },
+      }),
+    };
+
+    const [mountains, userSites] = await Promise.all([
+      this.prisma.mountain.findMany({
+        where: {
+          isPublished: true,
+          ...(query.siteId && { sacredSites: { some: visibleSiteWhere } }),
+          ...(hasBoundingBox && {
+            latitude: { gte: query.swLat, lte: query.neLat },
+            longitude: { gte: query.swLng, lte: query.neLng },
+          }),
+        },
+        include: {
+          sacredSites: {
+            where: visibleSiteWhere,
+            orderBy: { id: 'asc' },
+            select: { id: true },
+          },
+        },
+        orderBy: { nameKana: 'asc' },
+      }),
+      this.prisma.sacredSite.findMany({
+        where: userSiteWhere,
+        orderBy: { createdAt: 'asc' },
+      }),
+    ]);
+
+    const mountainPins: MapPinDto[] = mountains.map((mountain) => ({
+      id: mountain.id,
+      kind: 'mountain' as const,
+      mountainId: mountain.id,
+      name: mountain.name,
+      prefecture: mountain.prefecture,
+      elevation: mountain.elevation,
+      lat: Number(mountain.latitude),
+      lng: Number(mountain.longitude),
+      siteId: mountain.sacredSites[0]?.id ?? null,
+      siteIds: mountain.sacredSites.map((site) => site.id),
+      thumbnailUrl: null,
+      isSeed: true,
+      authorId: null,
+    }));
+
+    const userSitePins: MapPinDto[] = userSites.map((site) => ({
       id: site.id,
+      kind: 'sacred-site',
+      mountainId: site.mountainId,
       name: site.name,
       prefecture: site.prefecture,
+      elevation: null,
       lat: Number(site.latitude),
       lng: Number(site.longitude),
-      isSeed: site.createdBy === null,
+      siteId: site.id,
+      siteIds: [site.id],
+      thumbnailUrl: site.thumbnailUrl,
+      isSeed: false,
+      authorId: site.createdBy,
     }));
+
+    return [...mountainPins, ...userSitePins];
   }
 }

@@ -2,6 +2,8 @@
 import type { SacredPlace, SacredPlaceSummary } from '@/types/sacred-place';
 import type { SacredPlaceDetail } from '@/types/sacred-place-detail';
 
+const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001';
+
 type FetchSacredPlacesParams = {
   category?: string;
   keyword?: string;
@@ -15,9 +17,9 @@ export async function fetchSacredPlaces(
   if (params.keyword) query.set('keyword', params.keyword);
 
   const queryString = query.toString();
-  const url = `/api/sacred-places${queryString ? `?${queryString}` : ''}`;
+  const url = `${API_BASE_URL}/api/sacred-places${queryString ? `?${queryString}` : ''}`;
 
-  const res = await fetch(url, { cache: 'no-store' });
+  const res = await fetch(url, { credentials: 'include', cache: 'no-store' });
   if (!res.ok) {
     throw new Error('聖地情報の取得に失敗しました。');
   }
@@ -29,7 +31,8 @@ export async function fetchSacredPlaces(
  * 聖地情報プレビュー（モーダル）用のサマリー情報を取得する。
  */
 export async function fetchSacredPlaceSummary(id: string): Promise<SacredPlaceSummary> {
-  const res = await fetch(`/api/sacred-places/${encodeURIComponent(id)}`, {
+  const res = await fetch(`${API_BASE_URL}/api/sacred-places/${encodeURIComponent(id)}`, {
+    credentials: 'include',
     cache: 'no-store',
   });
   if (!res.ok) {
@@ -47,7 +50,8 @@ export async function fetchSacredPlaceSummary(id: string): Promise<SacredPlaceSu
  * 聖地情報詳細ページ用のデータを取得する（天気・紹介文・持ち物リスト等をまとめて返す想定）。
  */
 export async function fetchSacredPlaceDetail(id: string): Promise<SacredPlaceDetail> {
-  const res = await fetch(`/api/sacred-places/${encodeURIComponent(id)}/detail`, {
+  const res = await fetch(`${API_BASE_URL}/api/sacred-places/${encodeURIComponent(id)}/detail`, {
+    credentials: 'include',
     cache: 'no-store',
   });
   if (!res.ok) {

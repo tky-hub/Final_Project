@@ -5,14 +5,16 @@ import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { FeedbackMessage } from '@/components/FeedbackMessage';
 import { authClient } from '@/lib/auth-client';
+import type { MypageSessionUser, UserRole } from '@/types/mypage';
 
 type FieldErrors = {
   email?: string;
   password?: string;
 };
 
-function getSafeRedirect(next: string | null) {
-  return next?.startsWith('/') && !next.startsWith('//') ? next : '/mypage';
+function getSafeRedirect(next: string | null, role?: UserRole) {
+  if (next?.startsWith('/') && !next.startsWith('//')) return next;
+  return role === 'admin' ? '/admin/places' : '/mypage';
 }
 
 function SignInForm() {
@@ -50,7 +52,7 @@ function SignInForm() {
     setIsSubmitting(true);
 
     try {
-      const { error } = await authClient.signIn.email({ email, password });
+      const { data, error } = await authClient.signIn.email({ email, password });
 
       if (error) {
         if (error.status === 403) {
@@ -62,7 +64,8 @@ function SignInForm() {
         return;
       }
 
-      router.replace(getSafeRedirect(searchParams.get('next')));
+      const signedInUser = data?.user as MypageSessionUser | undefined;
+      router.replace(getSafeRedirect(searchParams.get('next'), signedInUser?.role));
       router.refresh();
     } catch {
       setMessage('通信に失敗しました。時間をおいてもう一度お試しください。');

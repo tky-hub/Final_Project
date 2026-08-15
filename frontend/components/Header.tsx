@@ -60,24 +60,24 @@ export function Header() {
 
   return (
     <>
-      <header className="bg-primary/30 text-txt-main fixed z-40 flex h-28 w-full items-center justify-between px-4">
+      <header className="bg-primary/30 text-txt-main fixed z-40 grid h-20 w-full grid-cols-[2.75rem_minmax(0,1fr)_auto] items-center gap-1 px-2 sm:h-28 sm:grid-cols-[3.25rem_minmax(0,1fr)_auto] sm:gap-3 sm:px-4">
         <button
           type="button"
           onClick={toggle}
           aria-label="メニューを開く"
-          className="-ml-2 rounded p-2 transition-colors hover:bg-white/10"
+          className="flex size-11 items-center justify-center rounded transition-colors hover:bg-white/10"
         >
-          <Menu size={36} />
+          <Menu className="size-7 sm:size-9" />
         </button>
 
-        <Link href="/" className="flex items-center">
+        <Link href="/" className="flex min-w-0 items-center justify-center">
           <Image
             src="/images/Meguri_Musubi_logo.png"
             alt="めぐり結び"
             width={400}
             height={200}
             priority
-            className="h-24 w-auto"
+            className="h-16 w-auto max-w-full object-contain sm:h-24"
           />
         </Link>
 
@@ -85,7 +85,7 @@ export function Header() {
           type="button"
           onClick={handleAuthButtonClick}
           disabled={isPending}
-          className="bg-accent text-txt-main rounded-full px-3 py-1.5 text-sm font-medium transition-opacity disabled:opacity-50"
+          className="bg-accent text-txt-main min-h-11 shrink-0 rounded-full px-2.5 py-1.5 text-xs font-medium transition-opacity disabled:opacity-50 sm:px-3 sm:text-sm"
         >
           {isPending ? '確認中…' : isLoggedIn ? 'ログアウト' : 'ログイン'}
         </button>

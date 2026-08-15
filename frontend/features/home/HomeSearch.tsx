@@ -29,7 +29,7 @@ export function HomeSearch() {
           type="button"
           aria-pressed={mode === 'normal'}
           onClick={() => selectMode('normal')}
-          className={`rounded-xl px-3 py-2 text-sm font-bold transition-colors ${
+          className={`min-h-11 rounded-xl px-2 py-2 text-xs leading-tight font-bold transition-colors sm:px-3 sm:text-sm ${
             mode === 'normal' ? 'text-secondary bg-white shadow-sm' : 'text-txt-main/65'
           }`}
         >
@@ -39,7 +39,7 @@ export function HomeSearch() {
           type="button"
           aria-pressed={mode === 'ai'}
           onClick={() => selectMode('ai')}
-          className={`rounded-xl px-3 py-2 text-sm font-bold transition-colors ${
+          className={`min-h-11 rounded-xl px-2 py-2 text-xs leading-tight font-bold transition-colors sm:px-3 sm:text-sm ${
             mode === 'ai' ? 'text-secondary bg-white shadow-sm' : 'text-txt-main/65'
           }`}
         >

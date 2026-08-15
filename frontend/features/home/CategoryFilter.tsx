@@ -2,7 +2,6 @@
 'use client';
 
 import { useHomeFilter } from '@/features/home/HomeFilterProvider';
-import { useEffect, useRef } from 'react';
 
 const CATEGORY_STYLES = [
   {
@@ -30,22 +29,6 @@ const CATEGORY_STYLES = [
 export function CategoryFilter() {
   const { categories, categoriesErrorMessage, selectedCategoryId, selectCategory } =
     useHomeFilter();
-  const containerRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    if (!selectedCategoryId) return;
-
-    const handleClickOutside = (e: MouseEvent) => {
-      if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
-        selectCategory(null);
-      }
-    };
-
-    document.addEventListener('mousedown', handleClickOutside);
-    return () => {
-      document.removeEventListener('mousedown', handleClickOutside);
-    };
-  }, [selectedCategoryId, selectCategory]);
 
   if (categoriesErrorMessage) {
     return (
@@ -58,10 +41,7 @@ export function CategoryFilter() {
   if (categories.length === 0) return null;
 
   return (
-    <div
-      ref={containerRef}
-      className="grid grid-cols-2 justify-items-center gap-2 px-4 pb-3 md:flex md:justify-center"
-    >
+    <div className="grid grid-cols-2 justify-items-center gap-2 px-4 pb-3 md:flex md:justify-center">
       {categories.map((category, index) => {
         const isSelected = selectedCategoryId === category.id;
         const style = CATEGORY_STYLES[index % CATEGORY_STYLES.length];
@@ -70,6 +50,7 @@ export function CategoryFilter() {
           <button
             key={category.id}
             type="button"
+            aria-pressed={isSelected}
             onClick={() => selectCategory(isSelected ? null : category.id)}
             className={`text-md font-zen-antiques w-full truncate rounded-full border px-3 py-1.5 font-medium shadow-[0_1px_3px_rgba(74,52,40,0.15)] transition-colors lg:w-40 ${
               isSelected ? style.selected : style.normal

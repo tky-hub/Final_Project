@@ -1,3 +1,4 @@
+import { fetchAnnouncements } from '@/lib/api/announcements';
 import { fetchCategories } from '@/lib/api/categories';
 import {
   fetchSacredPlaceDetail,
@@ -11,6 +12,19 @@ describe('public data API client', () => {
     vi.unstubAllGlobals();
   });
 
+  it('お知らせをバックエンドAPIから取得する', async () => {
+    const announcements = [{ id: 'announcement-1', title: 'お知らせ' }];
+    const fetchMock = vi.fn().mockResolvedValue({ ok: true, json: async () => announcements });
+    vi.stubGlobal('fetch', fetchMock);
+
+    await expect(fetchAnnouncements()).resolves.toEqual(announcements);
+    expect(fetchMock).toHaveBeenCalledWith('http://localhost:3001/api/announcements', {
+      credentials: 'include',
+      cache: 'no-store',
+      signal: undefined,
+    });
+  });
+
   it('カテゴリを固定値ではなくGET /api/categoriesから取得する', async () => {
     const categories = [
       { id: '10000000-0000-4000-8000-000000000001', name: '神社・寺院', sortOrder: 10 },
@@ -19,7 +33,10 @@ describe('public data API client', () => {
     vi.stubGlobal('fetch', fetchMock);
 
     await expect(fetchCategories()).resolves.toEqual(categories);
-    expect(fetchMock).toHaveBeenCalledWith('/api/categories', { cache: 'no-store' });
+    expect(fetchMock).toHaveBeenCalledWith('http://localhost:3001/api/categories', {
+      credentials: 'include',
+      cache: 'no-store',
+    });
   });
 
   it('DB由来のカテゴリIDとキーワードを聖地検索へ渡す', async () => {
@@ -32,8 +49,8 @@ describe('public data API client', () => {
     });
 
     expect(fetchMock).toHaveBeenCalledWith(
-      '/api/sacred-places?category=10000000-0000-4000-8000-000000000001&keyword=%E9%AB%98%E5%B0%BE%E5%B1%B1',
-      { cache: 'no-store' },
+      'http://localhost:3001/api/sacred-places?category=10000000-0000-4000-8000-000000000001&keyword=%E9%AB%98%E5%B0%BE%E5%B1%B1',
+      { credentials: 'include', cache: 'no-store' },
     );
   });
 
@@ -43,7 +60,8 @@ describe('public data API client', () => {
     vi.stubGlobal('fetch', fetchMock);
 
     await expect(fetchSacredPlaceSummary('site/1')).resolves.toBe(summary);
-    expect(fetchMock).toHaveBeenCalledWith('/api/sacred-places/site%2F1', {
+    expect(fetchMock).toHaveBeenCalledWith('http://localhost:3001/api/sacred-places/site%2F1', {
+      credentials: 'include',
       cache: 'no-store',
     });
   });
@@ -59,8 +77,10 @@ describe('public data API client', () => {
     await expect(fetchSacredPlaceDetail('missing')).rejects.toThrow(
       '聖地情報が見つかりませんでした。',
     );
-    expect(fetchMock).toHaveBeenNthCalledWith(1, '/api/sacred-places/site-1/detail', {
-      cache: 'no-store',
-    });
+    expect(fetchMock).toHaveBeenNthCalledWith(
+      1,
+      'http://localhost:3001/api/sacred-places/site-1/detail',
+      { credentials: 'include', cache: 'no-store' },
+    );
   });
 });

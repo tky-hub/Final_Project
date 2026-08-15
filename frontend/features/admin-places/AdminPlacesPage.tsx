@@ -194,20 +194,20 @@ export function AdminPlacesPage() {
 
   const items = tab === 'mountains' ? mountains : places;
   return (
-    <section className="px-4 pb-10">
+    <section className="mx-auto w-full max-w-5xl px-3 pb-10 sm:px-4">
       <PlaceRequestsPanel />
       <div className="rounded-3xl bg-white p-5 shadow-sm md:p-7">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
             <p className="text-secondary text-sm font-medium">運営管理</p>
-            <h1 className="font-zen-antique-soft text-3xl">山・聖地管理</h1>
+            <h1 className="font-zen-antique-soft text-2xl sm:text-3xl">山・聖地管理</h1>
           </div>
           <button
             type="button"
             onClick={() =>
               setEditor(tab === 'mountains' ? { type: 'mountain' } : { type: 'sacred-place' })
             }
-            className="bg-secondary text-txt-sub rounded-full px-5 py-2.5 font-medium"
+            className="bg-secondary text-txt-sub min-h-11 w-full rounded-full px-5 py-2.5 font-medium sm:w-auto"
           >
             ＋ 新規登録
           </button>
@@ -242,7 +242,7 @@ export function AdminPlacesPage() {
             聖地（{places.length}）
           </button>
         </div>
-        <form onSubmit={search} className="mt-5 flex gap-2">
+        <form onSubmit={search} className="mt-5 flex flex-col gap-2 sm:flex-row">
           <label className="sr-only" htmlFor="admin-place-search">
             名前・都道府県で検索
           </label>
@@ -254,7 +254,10 @@ export function AdminPlacesPage() {
             onChange={(event) => setKeyword(event.target.value)}
             placeholder="名前・都道府県で検索"
           />
-          <button type="submit" className="bg-primary text-txt-main rounded-full px-5 py-2.5">
+          <button
+            type="submit"
+            className="bg-primary text-txt-main min-h-11 rounded-full px-5 py-2.5"
+          >
             検索
           </button>
         </form>

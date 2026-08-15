@@ -13,10 +13,10 @@ export async function fetchMapPins(params: FetchMapPinsParams = {}): Promise<Map
   const query = new URLSearchParams();
   if (params.siteId) query.set('siteId', params.siteId);
   if (params.boundingBox) {
-    query.set('north', String(params.boundingBox.north));
-    query.set('south', String(params.boundingBox.south));
-    query.set('east', String(params.boundingBox.east));
-    query.set('west', String(params.boundingBox.west));
+    query.set('neLat', String(params.boundingBox.north));
+    query.set('swLat', String(params.boundingBox.south));
+    query.set('neLng', String(params.boundingBox.east));
+    query.set('swLng', String(params.boundingBox.west));
   }
 
   const queryString = query.toString();

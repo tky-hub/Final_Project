@@ -18,6 +18,7 @@
     "prisma:migrate:dev": "prisma migrate dev",
     "prisma:migrate:deploy": "prisma migrate deploy",
     "seed": "ts-node scripts/seed.ts",
+    "seed:dev-accounts": "ts-node scripts/seed-dev-accounts.ts",
     "admin:bootstrap": "ts-node scripts/bootstrap-admin.ts",
     "lint": "eslint \"{src,apps,libs,test}/**/*.ts\" --fix",
     "test": "jest",

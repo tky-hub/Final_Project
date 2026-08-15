@@ -59,4 +59,19 @@ body {
   background: var(--background);
   color: var(--foreground);
   font-family: var(--font-hannari);
+  overflow-x: clip;
+  overflow-wrap: anywhere;
+}
+
+button,
+a,
+input,
+select,
+textarea {
+  min-width: 0;
+}
+
+:focus-visible {
+  outline: 3px solid color-mix(in srgb, var(--color-secondary) 70%, white);
+  outline-offset: 2px;
 }
