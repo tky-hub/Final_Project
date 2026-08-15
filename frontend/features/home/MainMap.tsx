@@ -25,25 +25,42 @@ export function MainMap({ onPinClick }: MainMapProps) {
   const { data: session } = authClient.useSession();
   const [mapPins, setMapPins] = useState<MapPin[]>([]);
   const [pinErrorMessage, setPinErrorMessage] = useState<string | null>(null);
+  const [isLoadingPins, setIsLoadingPins] = useState(true);
 
   const isFiltering = keyword !== '' || selectedCategoryId !== null;
 
+  const loadPins = async () => {
+    setIsLoadingPins(true);
+    setPinErrorMessage(null);
+    try {
+      setMapPins(await fetchMapPins());
+    } catch {
+      setMapPins([]);
+      setPinErrorMessage('ピン情報の取得に失敗しました。時間をおいて再度お試しください。');
+    } finally {
+      setIsLoadingPins(false);
+    }
+  };
+
   useEffect(() => {
-    let ignore = false;
+    let active = true;
 
     fetchMapPins()
       .then((result) => {
-        if (ignore) return;
+        if (!active) return;
         setMapPins(result);
       })
       .catch(() => {
-        if (ignore) return;
+        if (!active) return;
         setMapPins([]);
         setPinErrorMessage('ピン情報の取得に失敗しました。時間をおいて再度お試しください。');
+      })
+      .finally(() => {
+        if (active) setIsLoadingPins(false);
       });
 
     return () => {
-      ignore = true;
+      active = false;
     };
   }, []);
 
@@ -198,7 +215,7 @@ export function MainMap({ onPinClick }: MainMapProps) {
       )}
       <div
         ref={viewportRef}
-        className="relative touch-none overflow-hidden select-none"
+        className="relative touch-none overflow-hidden rounded-xl select-none"
         onPointerDown={handlePointerDown}
         onPointerMove={handlePointerMove}
         onPointerUp={handlePointerUp}
@@ -226,7 +243,9 @@ export function MainMap({ onPinClick }: MainMapProps) {
             const { x, y } = latLngToXY(pin.lat, pin.lng);
             const isOwnPost = !!session && pin.authorId === session.user.id;
             const pinImageSrc = isOwnPost ? '/images/pin02.png' : '/images/pin01.png';
-            const isHighlighted = highlightedPlaceIdSet.has(pin.id);
+            const isHighlighted =
+              highlightedPlaceIdSet.has(pin.id) ||
+              ('siteIds' in pin && pin.siteIds.some((siteId) => highlightedPlaceIdSet.has(siteId)));
 
             return (
               <button
@@ -259,8 +278,26 @@ export function MainMap({ onPinClick }: MainMapProps) {
         </div>
       </div>
 
+      {isLoadingPins && !isFiltering && (
+        <p role="status" className="text-txt-main/70 mt-3 text-center text-sm">
+          ピン情報を読み込んでいます…
+        </p>
+      )}
       {pinErrorMessage && !isFiltering && (
-        <p className="text-txt-main/80 mt-2 text-center text-sm">{pinErrorMessage}</p>
+        <div
+          role="alert"
+          className="border-momiji/50 bg-momiji/10 mt-3 rounded-2xl border p-4 text-center"
+        >
+          <p className="text-txt-main/80 text-sm">{pinErrorMessage}</p>
+          <button
+            type="button"
+            onClick={() => void loadPins()}
+            disabled={isLoadingPins}
+            className="bg-momiji text-txt-main mt-3 min-h-11 rounded-xl px-4 py-2 text-sm font-semibold disabled:opacity-50"
+          >
+            {isLoadingPins ? '再読み込み中…' : 'もう一度試す'}
+          </button>
+        </div>
       )}
     </div>
   );

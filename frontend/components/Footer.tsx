@@ -14,7 +14,9 @@ export function Footer() {
             &rsaquo; ご利用について
           </Link>
         </nav>
-        <p className="text-txt-main/50 text-right text-[10px]">&copy; {currentYear} めぐり結び</p>
+        <p className="text-txt-main/50 text-left text-[10px] md:text-right">
+          &copy; {currentYear} めぐり結び
+        </p>
       </div>
     </footer>
   );

@@ -32,20 +32,20 @@ export function SaveConfirmDialog({
     <dialog
       ref={dialogRef}
       aria-labelledby="save-confirm-title"
-      className="m-auto w-[min(92vw,32rem)] rounded-3xl border-0 bg-white p-0 text-inherit shadow-2xl backdrop:bg-black/35"
+      className="m-auto max-h-[calc(100dvh-1rem)] w-[min(92vw,32rem)] overflow-y-auto rounded-3xl border-0 bg-white p-0 text-inherit shadow-2xl backdrop:bg-black/35"
       onCancel={(event) => {
         event.preventDefault();
         if (!saving) onCancel();
       }}
     >
-      <div className="p-6">
+      <div className="p-4 sm:p-6">
         <h2 id="save-confirm-title" className="font-zen-antique-soft text-xl">
           {title}
         </h2>
         <p className="text-iwa mt-2 text-sm">以下の内容で保存します。よろしいですか？</p>
         <dl className="bg-gray-light mt-5 space-y-3 rounded-2xl p-4 text-sm">
           {summary.map((item) => (
-            <div key={item.label} className="grid grid-cols-[7rem_1fr] gap-3">
+            <div key={item.label} className="grid gap-1 sm:grid-cols-[7rem_1fr] sm:gap-3">
               <dt className="text-iwa">{item.label}</dt>
               <dd className="break-words">{item.value || '未入力'}</dd>
             </div>

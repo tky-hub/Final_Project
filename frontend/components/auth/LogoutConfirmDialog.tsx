@@ -52,7 +52,7 @@ export function LogoutConfirmDialog({
         aria-modal="true"
         aria-labelledby="logout-dialog-title"
         aria-describedby="logout-dialog-description"
-        className="border-gray-scale bg-bg w-full max-w-sm rounded-2xl border p-6 shadow-xl"
+        className="border-gray-scale bg-bg max-h-[calc(100dvh-2rem)] w-full max-w-sm overflow-y-auto rounded-2xl border p-4 shadow-xl sm:p-6"
       >
         <h2 id="logout-dialog-title" className="text-txt-main text-xl font-bold">
           ログアウトしますか？
@@ -67,7 +67,7 @@ export function LogoutConfirmDialog({
           </div>
         )}
 
-        <div className="mt-6 flex justify-end gap-3">
+        <div className="mt-6 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
           <button
             ref={cancelButtonRef}
             type="button"

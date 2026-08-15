@@ -295,7 +295,7 @@ export function AiRecommendationSearch({ onUseNormalSearch }: AiRecommendationSe
   };
 
   return (
-    <div className="p-4">
+    <div className="p-3 sm:p-4">
       <form onSubmit={submit} noValidate>
         <label htmlFor="ai-recommend-query" className="text-txt-main text-sm font-bold">
           どんな山に行きたいですか？
@@ -318,13 +318,13 @@ export function AiRecommendationSearch({ onUseNormalSearch }: AiRecommendationSe
           <button
             type="submit"
             disabled={isSubmitting}
-            className="bg-secondary text-txt-sub flex min-w-36 items-center justify-center gap-2 rounded-xl px-4 py-3 text-sm font-bold disabled:cursor-wait disabled:opacity-60 sm:self-stretch"
+            className="bg-secondary text-txt-sub flex min-h-11 w-full items-center justify-center gap-2 rounded-xl px-4 py-3 text-sm font-bold disabled:cursor-wait disabled:opacity-60 sm:w-auto sm:min-w-36 sm:self-stretch"
           >
             <Sparkles aria-hidden="true" size={17} />
             {isSubmitting ? 'おすすめを探しています...' : 'おすすめを探す'}
           </button>
         </div>
-        <div className="mt-1 flex items-start justify-between gap-3 text-xs">
+        <div className="mt-1 flex flex-wrap items-start justify-between gap-x-3 gap-y-1 text-xs">
           <p id="ai-query-help" className="text-txt-main/60">
             地域、所要時間、交通手段、季節、難易度などを自由に入力できます。
           </p>

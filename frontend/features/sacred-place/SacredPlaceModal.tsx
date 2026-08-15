@@ -48,12 +48,12 @@ export function SacredPlaceModal({ siteId, onClose }: SacredPlaceModalProps) {
       role="dialog"
       aria-modal="true"
       aria-label="聖地情報プレビュー"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-2 sm:p-4"
       data-testid="sacred-place-modal-overlay"
       onClick={onClose}
     >
       <div
-        className="bg-gray-light relative flex max-h-[85vh] w-full max-w-lg flex-col rounded-2xl"
+        className="bg-gray-light relative flex max-h-[calc(100dvh-1rem)] w-full max-w-lg flex-col rounded-2xl sm:max-h-[85vh]"
         onClick={(e) => e.stopPropagation()}
         data-testid="sacred-place-modal"
       >
@@ -69,7 +69,7 @@ export function SacredPlaceModal({ siteId, onClose }: SacredPlaceModalProps) {
         </button>
 
         {/* 本文 */}
-        <div className="overflow-y-auto p-6">
+        <div className="overflow-y-auto p-4 sm:p-6">
           {isLoading && (
             <p
               className="text-txt-main/70 py-8 text-center text-sm"
@@ -92,7 +92,7 @@ export function SacredPlaceModal({ siteId, onClose }: SacredPlaceModalProps) {
             <>
               {/* 聖地名 */}
               <div
-                className="flex items-start justify-between gap-2 pr-10"
+                className="flex flex-col items-start gap-3 pr-10 sm:flex-row sm:justify-between"
                 data-testid="sacred-place-name"
               >
                 <div>

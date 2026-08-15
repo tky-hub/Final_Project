@@ -267,8 +267,8 @@ export function CommunityDetailPage({ threadId }: { threadId: string }) {
         <ArrowLeft className="size-4" />
         スレッド一覧へ
       </Link>
-      <section className="mt-4 rounded-3xl bg-white p-6 shadow-sm">
-        <div className="flex items-start gap-4">
+      <section className="mt-4 rounded-3xl bg-white p-4 shadow-sm sm:p-6">
+        <div className="flex flex-wrap items-start gap-3 sm:gap-4">
           <UserAvatar author={thread.author} onOpenProfile={setProfileAuthor} size="lg" />
           <div className="min-w-0 flex-1">
             <p className="font-bold">{thread.author.nickname}</p>
@@ -278,7 +278,7 @@ export function CommunityDetailPage({ threadId }: { threadId: string }) {
             </p>
           </div>
           <span
-            className={`rounded-full px-3 py-1 text-xs ${thread.status === 'open' ? 'bg-primary/40 text-secondary' : 'bg-gray-light text-iwa'}`}
+            className={`shrink-0 rounded-full px-3 py-1 text-xs ${thread.status === 'open' ? 'bg-primary/40 text-secondary' : 'bg-gray-light text-iwa'}`}
           >
             {THREAD_STATUS_LABELS[thread.status]}
           </span>
@@ -390,7 +390,7 @@ export function CommunityDetailPage({ threadId }: { threadId: string }) {
                 : '相手を尊重したコメントを入力してください'
             }
           />
-          <div className="mt-2 flex items-center justify-between">
+          <div className="mt-2 flex flex-wrap items-center justify-between gap-3">
             <span className="text-iwa text-xs">{content.length}/1000文字</span>
             <button
               type="submit"
@@ -475,11 +475,11 @@ export function CommunityDetailPage({ threadId }: { threadId: string }) {
                       disabled={commentActionBusy}
                       className="border-gray-scale bg-bg text-txt-main focus:border-secondary focus:ring-primary/50 w-full resize-y rounded-xl border p-3 outline-none focus:ring-2"
                     />
-                    <div className="mt-2 flex items-center justify-between gap-3">
+                    <div className="mt-2 flex flex-wrap items-center justify-between gap-3">
                       <span className="text-txt-main/60 text-xs">
                         {editingContent.length}/1000文字
                       </span>
-                      <div className="flex gap-2">
+                      <div className="flex flex-wrap gap-2">
                         <button
                           type="button"
                           disabled={commentActionBusy}

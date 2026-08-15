@@ -25,7 +25,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <SidebarProvider>
           <Header />
           <Sidebar />
-          <main className="mx-auto w-full max-w-md flex-1 pt-28 md:max-w-2xl">{children}</main>
+          <main className="mx-auto w-full max-w-7xl flex-1 pt-20 sm:pt-28">{children}</main>
         </SidebarProvider>
         <Footer />
       </body>

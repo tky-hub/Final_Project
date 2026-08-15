@@ -1,15 +1,20 @@
 /**
  * GET /api/map/pins の1件分のレスポンス項目。
  *
- * UI設計書①7-5「地図表示用」のデータ要件に対応。
- * シードデータかどうか(isSeed)は sacred_sites.created_by が
- * NULLかどうかで判定する（created_by IS NULL = 運営登録 = シード）。
+ * 山マスタ由来のピンと、投稿を持つユーザー作成聖地のピンを判別して返す。
  */
 export class MapPinDto {
   id!: string;
+  kind!: 'mountain' | 'sacred-site';
+  mountainId!: string | null;
   name!: string;
   prefecture!: string;
+  elevation!: number | null;
   lat!: number;
   lng!: number;
+  siteId!: string | null;
+  siteIds!: string[];
+  thumbnailUrl!: string | null;
   isSeed!: boolean;
+  authorId!: string | null;
 }

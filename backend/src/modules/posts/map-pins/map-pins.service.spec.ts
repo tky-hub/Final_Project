@@ -1,22 +1,36 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { MapPinsService } from './map-pins.service';
 import { PrismaService } from '../../../prisma/prisma.service';
 import { FindMapPinsQueryDto } from './dto/find-map-pins-query.dto';
+import { MapPinsService } from './map-pins.service';
 
 describe('MapPinsService', () => {
   let service: MapPinsService;
-  let prisma: { sacredSite: { findMany: jest.Mock } };
+  let prisma: {
+    mountain: { findMany: jest.Mock };
+    sacredSite: { findMany: jest.Mock };
+  };
 
-  const mockSite = {
-    id: 'a1b2c3d4-e5f6-4a1b-8c2d-1234567890ab',
-    name: 'テスト聖地',
+  const siteId = '30000000-0000-4000-8000-000000000001';
+  const mockMountain = {
+    id: '20000000-0000-4000-8000-000000000001',
+    name: '高尾山',
+    nameKana: 'たかおさん',
     prefecture: '東京都',
-    latitude: 35.6812,
-    longitude: 139.7671,
-    createdBy: null,
+    elevation: 599,
+    latitude: 35.625128,
+    longitude: 139.243725,
+    sacredSites: [{ id: siteId }],
   };
   const visibleSiteWhere = {
+    isPublished: true,
     OR: [{ createdBy: null }, { posts: { some: { deletedAt: null } } }],
+  };
+  const expectedInclude = {
+    sacredSites: {
+      where: visibleSiteWhere,
+      orderBy: { id: 'asc' },
+      select: { id: true },
+    },
   };
 
   beforeEach(async () => {
@@ -25,7 +39,10 @@ describe('MapPinsService', () => {
         MapPinsService,
         {
           provide: PrismaService,
-          useValue: { sacredSite: { findMany: jest.fn() } },
+          useValue: {
+            mountain: { findMany: jest.fn() },
+            sacredSite: { findMany: jest.fn().mockResolvedValue([]) },
+          },
         },
       ],
     }).compile();
@@ -34,92 +51,155 @@ describe('MapPinsService', () => {
     prisma = module.get(PrismaService);
   });
 
-  it('条件なしの場合、全件をピン形式に変換して返す', async () => {
-    prisma.sacredSite.findMany.mockResolvedValue([mockSite]);
+  it('公開山を1座1ピンへ変換して関連聖地IDも返す', async () => {
+    prisma.mountain.findMany.mockResolvedValue([mockMountain]);
 
-    const query = new FindMapPinsQueryDto();
-    const result = await service.findAll(query);
+    const result = await service.findAll(new FindMapPinsQueryDto());
 
-    expect(prisma.sacredSite.findMany).toHaveBeenCalledWith({ where: visibleSiteWhere });
+    expect(prisma.mountain.findMany).toHaveBeenCalledWith({
+      where: { isPublished: true },
+      include: expectedInclude,
+      orderBy: { nameKana: 'asc' },
+    });
     expect(result).toEqual([
       {
-        id: 'a1b2c3d4-e5f6-4a1b-8c2d-1234567890ab',
-        name: 'テスト聖地',
+        id: mockMountain.id,
+        kind: 'mountain',
+        mountainId: mockMountain.id,
+        name: '高尾山',
         prefecture: '東京都',
-        lat: 35.6812,
-        lng: 139.7671,
+        elevation: 599,
+        lat: 35.625128,
+        lng: 139.243725,
+        siteId,
+        siteIds: [siteId],
+        thumbnailUrl: null,
         isSeed: true,
+        authorId: null,
       },
     ]);
   });
 
-  it('siteIdが指定された場合、idで絞り込む', async () => {
-    prisma.sacredSite.findMany.mockResolvedValue([mockSite]);
+  it('聖地がない山もピンとして返す', async () => {
+    prisma.mountain.findMany.mockResolvedValue([{ ...mockMountain, sacredSites: [] }]);
 
-    const query = new FindMapPinsQueryDto();
-    query.siteId = mockSite.id;
-    await service.findAll(query);
+    const [result] = await service.findAll(new FindMapPinsQueryDto());
 
+    expect(result.siteId).toBeNull();
+    expect(result.siteIds).toEqual([]);
+  });
+
+  it('未削除投稿を持つユーザー作成聖地は山ピンに加えて返す', async () => {
+    const userSite = {
+      id: '40000000-0000-4000-8000-000000000001',
+      mountainId: mockMountain.id,
+      name: 'ユーザー投稿スポット',
+      prefecture: '東京都',
+      latitude: 35.63,
+      longitude: 139.25,
+      thumbnailUrl: '/uploads/photo.webp',
+      createdBy: 'user-1',
+    };
+    prisma.mountain.findMany.mockResolvedValue([mockMountain]);
+    prisma.sacredSite.findMany.mockResolvedValue([userSite]);
+
+    const result = await service.findAll(new FindMapPinsQueryDto());
+
+    expect(result).toHaveLength(2);
+    expect(result[1]).toEqual({
+      id: userSite.id,
+      kind: 'sacred-site',
+      mountainId: mockMountain.id,
+      name: 'ユーザー投稿スポット',
+      prefecture: '東京都',
+      elevation: null,
+      lat: 35.63,
+      lng: 139.25,
+      siteId: userSite.id,
+      siteIds: [userSite.id],
+      thumbnailUrl: '/uploads/photo.webp',
+      isSeed: false,
+      authorId: 'user-1',
+    });
     expect(prisma.sacredSite.findMany).toHaveBeenCalledWith({
-      where: { ...visibleSiteWhere, id: mockSite.id },
+      where: {
+        isPublished: true,
+        createdBy: { not: null },
+        posts: { some: { deletedAt: null } },
+      },
+      orderBy: { createdAt: 'asc' },
     });
   });
 
-  it('neLat/neLng/swLat/swLngが4つとも揃った場合のみ、bounding boxで絞り込む', async () => {
-    prisma.sacredSite.findMany.mockResolvedValue([mockSite]);
+  it('siteId指定時はその公開聖地に関連する山へ絞り込む', async () => {
+    prisma.mountain.findMany.mockResolvedValue([mockMountain]);
+    const query = new FindMapPinsQueryDto();
+    query.siteId = siteId;
 
+    await service.findAll(query);
+
+    const siteWhere = { ...visibleSiteWhere, id: siteId };
+    expect(prisma.mountain.findMany).toHaveBeenCalledWith({
+      where: { isPublished: true, sacredSites: { some: siteWhere } },
+      include: {
+        sacredSites: {
+          where: siteWhere,
+          orderBy: { id: 'asc' },
+          select: { id: true },
+        },
+      },
+      orderBy: { nameKana: 'asc' },
+    });
+  });
+
+  it('bounding boxが4項目揃った場合は山の座標で絞り込む', async () => {
+    prisma.mountain.findMany.mockResolvedValue([mockMountain]);
     const query = new FindMapPinsQueryDto();
     query.swLat = 35;
     query.swLng = 139;
     query.neLat = 36;
     query.neLng = 140;
+
     await service.findAll(query);
 
-    expect(prisma.sacredSite.findMany).toHaveBeenCalledWith({
+    expect(prisma.mountain.findMany).toHaveBeenCalledWith({
       where: {
-        ...visibleSiteWhere,
+        isPublished: true,
         latitude: { gte: 35, lte: 36 },
         longitude: { gte: 139, lte: 140 },
       },
+      include: expectedInclude,
+      orderBy: { nameKana: 'asc' },
     });
   });
 
-  it('bounding boxが一部だけ指定された場合、範囲での絞り込みは行わない', async () => {
-    prisma.sacredSite.findMany.mockResolvedValue([mockSite]);
-
+  it('bounding boxが一部だけの場合は範囲で絞り込まない', async () => {
+    prisma.mountain.findMany.mockResolvedValue([mockMountain]);
     const query = new FindMapPinsQueryDto();
     query.swLat = 35;
     query.neLat = 36;
+
     await service.findAll(query);
 
-    expect(prisma.sacredSite.findMany).toHaveBeenCalledWith({ where: visibleSiteWhere });
-  });
-
-  it('該当する聖地が無い場合、空配列を返す', async () => {
-    prisma.sacredSite.findMany.mockResolvedValue([]);
-
-    const query = new FindMapPinsQueryDto();
-    const result = await service.findAll(query);
-
-    expect(result).toEqual([]);
-  });
-
-  it('created_byが設定されている場合、isSeedはfalseになる', async () => {
-    prisma.sacredSite.findMany.mockResolvedValue([{ ...mockSite, createdBy: 'user-123' }]);
-
-    const query = new FindMapPinsQueryDto();
-    const result = await service.findAll(query);
-
-    expect(result[0].isSeed).toBe(false);
-  });
-
-  it('投稿がないユーザー作成聖地を除外する条件で検索する', async () => {
-    prisma.sacredSite.findMany.mockResolvedValue([]);
-
-    await service.findAll(new FindMapPinsQueryDto());
-
-    expect(prisma.sacredSite.findMany).toHaveBeenCalledWith({
-      where: visibleSiteWhere,
+    expect(prisma.mountain.findMany).toHaveBeenCalledWith({
+      where: { isPublished: true },
+      include: expectedInclude,
+      orderBy: { nameKana: 'asc' },
     });
+  });
+
+  it('118座を渡された場合は重複なく118ピン返す', async () => {
+    const mountains = Array.from({ length: 118 }, (_, index) => ({
+      ...mockMountain,
+      id: `mountain-${index + 1}`,
+      name: `山${index + 1}`,
+      sacredSites: [],
+    }));
+    prisma.mountain.findMany.mockResolvedValue(mountains);
+
+    const result = await service.findAll(new FindMapPinsQueryDto());
+
+    expect(result).toHaveLength(118);
+    expect(new Set(result.map((pin) => pin.id)).size).toBe(118);
   });
 });
