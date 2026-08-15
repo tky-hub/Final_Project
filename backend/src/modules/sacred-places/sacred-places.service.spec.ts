@@ -50,7 +50,9 @@ describe('SacredPlacesService', () => {
     const result = await service.findAll({});
 
     expect(result).toHaveLength(2);
-    expect(prisma.sacredSite.findMany).toHaveBeenCalledWith(expect.objectContaining({ where: {} }));
+    expect(prisma.sacredSite.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({ where: { isPublished: true } }),
+    );
   });
 
   it('②isSeed: true（運営登録）を配列の先頭に並べる', async () => {
@@ -91,7 +93,7 @@ describe('SacredPlacesService', () => {
 
     expect(prisma.sacredSite.findMany).toHaveBeenCalledWith(
       expect.objectContaining({
-        where: { categoryId: 'c1' },
+        where: { isPublished: true, categoryId: 'c1' },
       }),
     );
   });
@@ -105,6 +107,7 @@ describe('SacredPlacesService', () => {
       Prisma.SacredSiteFindManyArgs,
     ];
     expect(findManyArgs.where).toEqual({
+      isPublished: true,
       OR: [
         { name: { contains: '神社', mode: 'insensitive' } },
         { description: { contains: '神社', mode: 'insensitive' } },

@@ -26,6 +26,10 @@ export type AdminMountain = {
   recommendedSeason: string | null;
   latitude: number;
   longitude: number;
+  aliases: string[];
+  sourceUrl: string | null;
+  verifiedAt: string | null;
+  isPublished: boolean;
   searchAttributes: MountainSearchAttributes | null;
   featureTags: MountainFeatureTag[];
   sacredPlaceCount: number;
@@ -42,6 +46,8 @@ export type AdminCategory = {
 export type AdminSacredPlace = {
   id: string;
   name: string;
+  nameKana: string | null;
+  aliases: string[];
   prefecture: string;
   categoryId: string;
   category: Pick<AdminCategory, 'id' | 'name'>;
@@ -51,9 +57,27 @@ export type AdminSacredPlace = {
   annictWorkId: string | null;
   latitude: number;
   longitude: number;
+  sourceUrl: string | null;
+  verifiedAt: string | null;
+  isPublished: boolean;
   thumbnailUrl: string | null;
   createdAt: string;
   updatedAt: string;
+};
+
+export type AdminPlaceRegistrationRequest = {
+  id: string;
+  placeType: 'mountain' | 'sacred_site';
+  name: string;
+  prefecture: string;
+  referenceUrl: string | null;
+  note: string | null;
+  status: 'pending' | 'approved' | 'rejected';
+  rejectionReason: string | null;
+  createdAt: string;
+  requester: { id: string; name: string; email: string };
+  approvedMountain: { id: string; name: string } | null;
+  approvedSite: { id: string; name: string } | null;
 };
 
 export type DuplicateCandidate = {
@@ -77,12 +101,36 @@ export type SaveResult<T> = {
 
 export type MountainInput = Omit<
   AdminMountain,
-  'id' | 'sacredPlaceCount' | 'createdAt' | 'updatedAt'
+  | 'id'
+  | 'sacredPlaceCount'
+  | 'createdAt'
+  | 'updatedAt'
+  | 'sourceUrl'
+  | 'verifiedAt'
+  | 'aliases'
+  | 'isPublished'
 > & {
   searchAttributes: MountainSearchAttributes;
+  aliases?: string[];
+  isPublished?: boolean;
 };
 
 export type SacredPlaceInput = Omit<
   AdminSacredPlace,
-  'id' | 'category' | 'mountain' | 'createdAt' | 'updatedAt'
->;
+  | 'id'
+  | 'category'
+  | 'mountain'
+  | 'createdAt'
+  | 'updatedAt'
+  | 'nameKana'
+  | 'aliases'
+  | 'sourceUrl'
+  | 'verifiedAt'
+  | 'isPublished'
+> & {
+  nameKana?: string | null;
+  aliases?: string[];
+  sourceUrl?: string | null;
+  verifiedAt?: string | null;
+  isPublished?: boolean;
+};

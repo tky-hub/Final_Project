@@ -11,6 +11,10 @@ export class FindPostsQueryDto extends PaginationQueryDto {
   @IsUUID()
   siteId?: string;
 
+  @IsOptional()
+  @IsUUID()
+  mountainId?: string;
+
   /** エリア(都道府県等)での絞り込み(任意) */
   @IsOptional()
   @IsString()

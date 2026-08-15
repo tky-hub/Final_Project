@@ -69,16 +69,18 @@ model User {
   createdAt     DateTime @default(now())
   updatedAt     DateTime @updatedAt
 
-  profile           UserProfile?
-  sessions          Session[]
-  accounts          Account[]
-  subscriptions     Subscription[]
-  posts             Post[]
-  comments          Comment[]
-  threads           Thread[]
-  favoriteMountains FavoriteMountain[]
-  createdSites      SacredSite[]       @relation("SacredSiteCreatedBy")
-  reports           Report[]
+  profile               UserProfile?
+  sessions              Session[]
+  accounts              Account[]
+  subscriptions         Subscription[]
+  posts                 Post[]
+  comments              Comment[]
+  threads               Thread[]
+  favoriteMountains     FavoriteMountain[]
+  createdSites          SacredSite[]               @relation("SacredSiteCreatedBy")
+  reports               Report[]
+  placeRequests         PlaceRegistrationRequest[] @relation("PlaceRequestRequester")
+  reviewedPlaceRequests PlaceRegistrationRequest[] @relation("PlaceRequestReviewer")
 
   @@map("user")
 }
@@ -183,23 +185,27 @@ model Subscription {
 
 /// 山マスタ（ユーザーには見せない内部的なグルーピング単位。3-3参照）
 model Mountain {
-  id                String   @id @default(uuid())
+  id                String    @id @default(uuid())
   name              String
-  nameKana          String   @map("name_kana")
+  nameKana          String    @map("name_kana")
   prefecture        String
   elevation         Int
   difficulty        String?
-  recommendedSeason String?  @map("recommended_season")
-  latitude          Decimal  @db.Decimal(9, 6)
-  longitude         Decimal  @db.Decimal(9, 6)
+  recommendedSeason String?   @map("recommended_season")
+  latitude          Decimal   @db.Decimal(9, 6)
+  longitude         Decimal   @db.Decimal(9, 6)
+  aliases           String[]  @default([])
+  sourceUrl         String?   @map("source_url") @db.VarChar(2048)
+  verifiedAt        DateTime? @map("verified_at")
+  isPublished       Boolean   @default(true) @map("is_published")
   /// 気象庁天気予報APIの地域コード（要事前調査・登録）
-  jmaAreaCode       String?  @map("jma_area_code")
+  jmaAreaCode       String?   @map("jma_area_code")
   /// 【2026/07/23追加・④担当と合意】AIが`mountain_equipment`（装備品マスタ）を
   /// もとに整形した「持ち物リスト」の文章。同じ山であれば装備は基本共通という
   /// 判断から、聖地(sacred_sites)側ではなくmountains側に持たせる方針で確定
-  equipmentSummary  String?  @map("equipment_summary") @db.Text
-  createdAt         DateTime @default(now()) @map("created_at")
-  updatedAt         DateTime @updatedAt @map("updated_at")
+  equipmentSummary  String?   @map("equipment_summary") @db.Text
+  createdAt         DateTime  @default(now()) @map("created_at")
+  updatedAt         DateTime  @updatedAt @map("updated_at")
 
   sacredSites       SacredSite[]
   mountainEquipment MountainEquipment[]
@@ -209,6 +215,8 @@ model Mountain {
   announcements     Announcement[]
   threads           Thread[]
   favoriteMountains FavoriteMountain[]
+  posts             Post[]
+  approvedRequests  PlaceRegistrationRequest[] @relation("ApprovedMountain")
 
   @@map("mountains")
 }
@@ -268,35 +276,41 @@ model MountainTag {
 
 /// 聖地：物語を持つ個別スポット（ユーザーが直接触れる基本単位。3-4参照）
 model SacredSite {
-  id             String   @id @default(uuid())
-  mountainId     String?  @map("mountain_id")
+  id             String    @id @default(uuid())
+  mountainId     String?   @map("mountain_id")
   name           String
-  categoryId     String   @map("category_id")
+  nameKana       String?   @map("name_kana") @db.VarChar(150)
+  aliases        String[]  @default([])
+  categoryId     String    @map("category_id")
   /// 由来・説明文（AI生成の紹介文もここに格納）
-  description    String?  @db.Text
+  description    String?   @db.Text
   /// Annict APIの作品ID（要確認）
-  annictWorkId   String?  @map("annict_work_id")
+  annictWorkId   String?   @map("annict_work_id")
   /// AI推薦で使用する確認済み聖地種別。説明文から推測せず、この列だけで絞り込む。
-  sacredSiteType String?  @map("sacred_site_type") @db.VarChar(20)
+  sacredSiteType String?   @map("sacred_site_type") @db.VarChar(20)
   /// アニメ・ドラマの確認済み作品名。annict_work_idがない作品も名称で検索できるよう保持する。
-  workTitle      String?  @map("work_title") @db.VarChar(200)
+  workTitle      String?   @map("work_title") @db.VarChar(200)
   prefecture     String
-  latitude       Decimal  @db.Decimal(9, 6)
-  longitude      Decimal  @db.Decimal(9, 6)
+  latitude       Decimal   @db.Decimal(9, 6)
+  longitude      Decimal   @db.Decimal(9, 6)
+  sourceUrl      String?   @map("source_url") @db.VarChar(2048)
+  verifiedAt     DateTime? @map("verified_at")
+  isPublished    Boolean   @default(true) @map("is_published")
   /// 【2026/07/26追加・#58実装時に判明】一覧・モーダル表示用の代表写真URL。
   /// 運営がSeedデータ投入時に用意する想定（投稿写真とは別。投稿ゼロの
   /// 段階でも一覧に画像が表示されるようにするため）
-  thumbnailUrl   String?  @map("thumbnail_url")
-  createdBy      String?  @map("created_by")
-  createdAt      DateTime @default(now()) @map("created_at")
-  updatedAt      DateTime @updatedAt @map("updated_at")
+  thumbnailUrl   String?   @map("thumbnail_url")
+  createdBy      String?   @map("created_by")
+  createdAt      DateTime  @default(now()) @map("created_at")
+  updatedAt      DateTime  @updatedAt @map("updated_at")
 
-  mountain      Mountain?             @relation(fields: [mountainId], references: [id])
-  category      Category              @relation(fields: [categoryId], references: [id])
-  createdByUser User?                 @relation("SacredSiteCreatedBy", fields: [createdBy], references: [id])
-  posts         Post[]
-  ambientSounds AmbientSound[]
-  references    SacredSiteReference[]
+  mountain         Mountain?                  @relation(fields: [mountainId], references: [id])
+  category         Category                   @relation(fields: [categoryId], references: [id])
+  createdByUser    User?                      @relation("SacredSiteCreatedBy", fields: [createdBy], references: [id])
+  posts            Post[]
+  ambientSounds    AmbientSound[]
+  references       SacredSiteReference[]
+  approvedRequests PlaceRegistrationRequest[] @relation("ApprovedSacredSite")
 
   @@index([mountainId])
   @@index([categoryId])
@@ -380,25 +394,56 @@ model Announcement {
 
 /// ユーザーの思い出投稿（聖地単位。ソフトデリート対応。3-9参照）
 model Post {
-  id        String    @id @default(uuid())
-  userId    String    @map("user_id")
-  siteId    String    @map("site_id")
+  id         String    @id @default(uuid())
+  userId     String    @map("user_id")
+  siteId     String?   @map("site_id")
+  mountainId String?   @map("mountain_id")
   /// 写真（1投稿1枚）
-  photoUrl  String?   @map("photo_url")
+  photoUrl   String?   @map("photo_url")
   /// 投稿コメント・感想
-  caption   String?   @db.Text
-  postedAt  DateTime  @map("posted_at")
+  caption    String?   @db.Text
+  postedAt   DateTime  @map("posted_at")
   /// 論理削除用（ソフトデリート）
-  deletedAt DateTime? @map("deleted_at")
-  createdAt DateTime  @default(now()) @map("created_at")
-  updatedAt DateTime  @updatedAt @map("updated_at")
+  deletedAt  DateTime? @map("deleted_at")
+  createdAt  DateTime  @default(now()) @map("created_at")
+  updatedAt  DateTime  @updatedAt @map("updated_at")
 
-  user User       @relation(fields: [userId], references: [id], onDelete: Cascade)
-  site SacredSite @relation(fields: [siteId], references: [id], onDelete: Cascade)
+  user     User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  site     SacredSite? @relation(fields: [siteId], references: [id], onDelete: Cascade)
+  mountain Mountain?   @relation(fields: [mountainId], references: [id], onDelete: Cascade)
 
   @@index([userId])
   @@index([siteId])
+  @@index([mountainId])
   @@map("posts")
+}
+
+/// 利用者が申請し、運営が確認済みマスタへ昇格させる未登録場所申請。
+model PlaceRegistrationRequest {
+  id                 String    @id @default(uuid())
+  requesterUserId    String    @map("requester_user_id")
+  placeType          String    @map("place_type") @db.VarChar(20)
+  name               String    @db.VarChar(150)
+  prefecture         String    @db.VarChar(20)
+  referenceUrl       String?   @map("reference_url") @db.VarChar(2048)
+  note               String?   @db.VarChar(1000)
+  status             String    @default("pending") @db.VarChar(20)
+  reviewerUserId     String?   @map("reviewer_user_id")
+  reviewedAt         DateTime? @map("reviewed_at")
+  rejectionReason    String?   @map("rejection_reason") @db.VarChar(500)
+  approvedMountainId String?   @map("approved_mountain_id")
+  approvedSiteId     String?   @map("approved_site_id")
+  createdAt          DateTime  @default(now()) @map("created_at")
+  updatedAt          DateTime  @updatedAt @map("updated_at")
+
+  requester        User        @relation("PlaceRequestRequester", fields: [requesterUserId], references: [id], onDelete: Cascade)
+  reviewer         User?       @relation("PlaceRequestReviewer", fields: [reviewerUserId], references: [id], onDelete: SetNull)
+  approvedMountain Mountain?   @relation("ApprovedMountain", fields: [approvedMountainId], references: [id], onDelete: SetNull)
+  approvedSite     SacredSite? @relation("ApprovedSacredSite", fields: [approvedSiteId], references: [id], onDelete: SetNull)
+
+  @@index([requesterUserId, createdAt(sort: Desc)])
+  @@index([status, createdAt])
+  @@map("place_registration_requests")
 }
 
 /// 環境音（聖地情報詳細ページで再生。3-9-1参照。新規テーブル）

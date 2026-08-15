@@ -7,6 +7,7 @@ export class MemorySacredSiteDto {
 export class MemoryMountainDto {
   id!: string;
   name!: string;
+  prefecture?: string;
 }
 
 export class MemoryItemDto {
@@ -14,7 +15,8 @@ export class MemoryItemDto {
   photoUrl!: string | null;
   caption!: string | null;
   recordedAt!: string;
-  site!: MemorySacredSiteDto;
+  placeType!: 'mountain' | 'sacred_site';
+  site!: MemorySacredSiteDto | null;
   mountain!: MemoryMountainDto | null;
 }
 

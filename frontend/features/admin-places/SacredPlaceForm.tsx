@@ -10,8 +10,14 @@ import type {
 } from '@/types/admin-place';
 import { FormEvent, useMemo, useState } from 'react';
 
+const today = () => new Date().toISOString().slice(0, 10);
+const dateValue = (value?: string | null) => value?.slice(0, 10) ?? today();
+const isoDate = (value: string) => new Date(`${value}T00:00:00.000Z`).toISOString();
+
 type FormState = {
   name: string;
+  nameKana: string;
+  aliases: string;
   prefecture: string;
   categoryId: string;
   mountainId: string;
@@ -20,11 +26,16 @@ type FormState = {
   latitude: string;
   longitude: string;
   thumbnailUrl: string;
+  sourceUrl: string;
+  verifiedAt: string;
+  isPublished: boolean;
 };
 
 function initialState(place?: AdminSacredPlace): FormState {
   return {
     name: place?.name ?? '',
+    nameKana: place?.nameKana ?? '',
+    aliases: place?.aliases.join('、') ?? '',
     prefecture: place?.prefecture ?? '',
     categoryId: place?.categoryId ?? '',
     mountainId: place?.mountainId ?? '',
@@ -33,6 +44,9 @@ function initialState(place?: AdminSacredPlace): FormState {
     latitude: place ? String(place.latitude) : '',
     longitude: place ? String(place.longitude) : '',
     thumbnailUrl: place?.thumbnailUrl ?? '',
+    sourceUrl: place?.sourceUrl ?? '',
+    verifiedAt: dateValue(place?.verifiedAt),
+    isPublished: place?.isPublished ?? true,
   };
 }
 
@@ -59,6 +73,11 @@ export function SacredPlaceForm({
   const input = useMemo<SacredPlaceInput>(
     () => ({
       name: form.name.trim(),
+      nameKana: form.nameKana.trim() || null,
+      aliases: form.aliases
+        .split(/[、,]/)
+        .map((alias) => alias.trim())
+        .filter(Boolean),
       prefecture: form.prefecture.trim(),
       categoryId: form.categoryId,
       mountainId: form.mountainId || null,
@@ -67,6 +86,9 @@ export function SacredPlaceForm({
       latitude: Number(form.latitude),
       longitude: Number(form.longitude),
       thumbnailUrl: form.thumbnailUrl.trim() || null,
+      sourceUrl: form.sourceUrl.trim() || null,
+      verifiedAt: isoDate(form.verifiedAt),
+      isPublished: form.isPublished,
     }),
     [form],
   );
@@ -98,6 +120,24 @@ export function SacredPlaceForm({
               maxLength={150}
               value={form.name}
               onChange={(e) => update('name', e.target.value)}
+            />
+          </label>
+          <label className={labelClass}>
+            読み仮名
+            <input
+              className={inputClass}
+              maxLength={150}
+              value={form.nameKana}
+              onChange={(e) => update('nameKana', e.target.value)}
+            />
+          </label>
+          <label className={labelClass}>
+            別名（読点区切り）
+            <input
+              className={inputClass}
+              maxLength={500}
+              value={form.aliases}
+              onChange={(e) => update('aliases', e.target.value)}
             />
           </label>
           <label className={labelClass}>
@@ -168,6 +208,39 @@ export function SacredPlaceForm({
             />
           </label>
           <label className={`${labelClass} md:col-span-2`}>
+            座標・名称の出典URL<span className="text-momiji">必須</span>
+            <input
+              className={inputClass}
+              type="url"
+              required
+              maxLength={2048}
+              placeholder="https://example.com/source"
+              value={form.sourceUrl}
+              onChange={(e) => update('sourceUrl', e.target.value)}
+            />
+          </label>
+          <label className={labelClass}>
+            情報確認日<span className="text-momiji">必須</span>
+            <input
+              className={inputClass}
+              type="date"
+              required
+              max={today()}
+              value={form.verifiedAt}
+              onChange={(e) => update('verifiedAt', e.target.value)}
+            />
+          </label>
+          <label className={`${labelClass} flex-row items-center self-end pb-3`}>
+            <input
+              type="checkbox"
+              checked={form.isPublished}
+              onChange={(e) =>
+                setForm((current) => ({ ...current, isPublished: e.target.checked }))
+              }
+            />
+            候補として公開する
+          </label>
+          <label className={`${labelClass} md:col-span-2`}>
             紹介文
             <textarea
               className={`${inputClass} min-h-32 resize-y`}
@@ -227,6 +300,8 @@ export function SacredPlaceForm({
           { label: 'カテゴリ', value: categoryName },
           { label: '関連する山', value: mountainName },
           { label: '座標', value: `${input.latitude}, ${input.longitude}` },
+          { label: '出典', value: input.sourceUrl ?? '' },
+          { label: '公開状態', value: input.isPublished ? '公開' : '非公開' },
         ]}
       />
     </section>

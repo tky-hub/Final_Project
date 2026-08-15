@@ -8,10 +8,16 @@ const publishedAt = '2026-08-14T03:00:00.000Z';
 const photoUrl = '/images/icon-192.png';
 const caption = 'E2Eで残した山頂からの思い出';
 const selectedCandidate = {
-  normalizedName: 'E2E第二展望台',
-  formattedAddress: '長野県松本市 E2E第二展望台',
+  type: 'sacred_site' as const,
+  id: siteId,
+  name: 'E2E第二展望台',
+  nameKana: 'いーつーいーだいにてんぼうだい',
+  prefecture: '長野県',
   lat: 36.238,
   lng: 137.972,
+  sourceUrl: 'https://example.com/e2e-viewpoint',
+  verifiedAt: publishedAt,
+  mountain: null,
 };
 
 type MockState = {
@@ -27,7 +33,7 @@ async function json(route: Route, body: unknown, status = 200) {
 function sacredPlace() {
   return {
     id: siteId,
-    name: selectedCandidate.normalizedName,
+    name: selectedCandidate.name,
     prefecture: '長野県',
     lat: selectedCandidate.lat,
     lng: selectedCandidate.lng,
@@ -42,7 +48,7 @@ function sacredPlace() {
 function detail(state: MockState) {
   return {
     id: siteId,
-    name: selectedCandidate.normalizedName,
+    name: selectedCandidate.name,
     prefecture: '長野県',
     description: 'E2Eで作成した聖地です。',
     photoUrl,
@@ -89,19 +95,10 @@ async function mockPhotoRecordApi(page: Page, state: MockState) {
       });
       return;
     }
-    if (pathname === '/api/posts/location/resolve' && request.method() === 'POST') {
-      expect(request.postDataJSON()).toEqual({ prefecture: '長野県', placeName: 'E2E展望台' });
-      await json(route, {
-        candidates: [
-          {
-            normalizedName: 'E2E第一展望台',
-            formattedAddress: '長野県松本市 E2E第一展望台',
-            lat: 36.2,
-            lng: 137.9,
-          },
-          selectedCandidate,
-        ],
-      });
+    if (pathname === '/api/place-candidates' && request.method() === 'GET') {
+      expect(url.searchParams.get('prefecture')).toBe('長野県');
+      expect(url.searchParams.get('keyword')).toBe('E2E展望台');
+      await json(route, [selectedCandidate]);
       return;
     }
     if (pathname === '/api/posts/image' && request.method() === 'POST') {
@@ -113,12 +110,12 @@ async function mockPhotoRecordApi(page: Page, state: MockState) {
     if (pathname === '/api/posts' && request.method() === 'POST') {
       expect(state.uploaded).toBe(true);
       expect(request.postDataJSON()).toEqual({
-        location: { prefecture: '長野県', ...selectedCandidate },
+        siteId,
         photoUrl,
         caption,
       });
       state.created = true;
-      await json(route, { postId, siteId }, 201);
+      await json(route, { postId, siteId, mountainId: null }, 201);
       return;
     }
     if (pathname === `/api/posts/${postId}` && request.method() === 'DELETE') {
@@ -151,9 +148,10 @@ async function mockPhotoRecordApi(page: Page, state: MockState) {
                 photoUrl,
                 caption,
                 recordedAt: publishedAt,
+                placeType: 'sacred_site',
                 site: {
                   id: siteId,
-                  name: selectedCandidate.normalizedName,
+                  name: selectedCandidate.name,
                   prefecture: '長野県',
                 },
                 mountain: null,
@@ -174,7 +172,7 @@ async function mockPhotoRecordApi(page: Page, state: MockState) {
     if (pathname === `/api/sacred-places/${siteId}`) {
       await json(route, {
         id: siteId,
-        name: selectedCandidate.normalizedName,
+        name: selectedCandidate.name,
         prefecture: '長野県',
         photoUrl,
         description: 'E2Eで作成した聖地です。',
@@ -204,15 +202,13 @@ test('写真投稿が地図・聖地詳細・記録へ反映され、削除後�
 
   await page.goto('/posts/new');
   await page.getByRole('combobox', { name: /^都道府県/ }).selectOption('長野県');
-  await page.getByRole('textbox', { name: /^聖地名/ }).fill('E2E展望台');
-  await page.getByLabel(/AIによる表記/).check();
+  await page.getByRole('textbox', { name: /^山名・聖地名/ }).fill('E2E展望台');
   await page.getByRole('checkbox', { name: /EXIF/ }).check();
-  await page.getByRole('button', { name: '位置候補を確認する' }).click();
+  await page.getByRole('button', { name: '登録済みの山・聖地を検索する' }).click();
 
   const candidates = page.getByRole('radio');
-  await expect(candidates).toHaveCount(2);
-  await expect(page.getByRole('button', { name: 'この内容で投稿する' })).toBeDisabled();
-  await candidates.nth(1).check();
+  await expect(candidates).toHaveCount(1);
+  await expect(candidates).toBeChecked();
   await page
     .locator('input[type="file"]')
     .setInputFiles(path.join(process.cwd(), 'public', 'images', 'icon-192.png'));
@@ -226,9 +222,9 @@ test('写真投稿が地図・聖地詳細・記録へ反映され、削除後�
   );
 
   await page.getByRole('link', { name: '地図で確認する' }).click();
-  await page.getByRole('button', { name: selectedCandidate.normalizedName }).click();
+  await page.getByRole('button', { name: selectedCandidate.name }).click();
   await expect(page.getByTestId('sacred-place-name')).toContainText(
-    selectedCandidate.normalizedName,
+    selectedCandidate.name,
   );
   await expect(page.getByTestId('sacred-place-latest-post')).toContainText('最新の投稿');
   await page.getByRole('link', { name: /詳しくは/ }).click();
@@ -239,11 +235,11 @@ test('写真投稿が地図・聖地詳細・記録へ反映され、削除後�
 
   await page.goto('/mypage/memories');
   await expect(page.getByRole('heading', { name: '登山・聖地巡礼の記録' })).toBeVisible();
-  await expect(page.getByRole('heading', { name: selectedCandidate.normalizedName })).toBeVisible();
+  await expect(page.getByRole('heading', { name: selectedCandidate.name })).toBeVisible();
   await expect(page.getByText('長野県')).toBeVisible();
   await expect(page.getByText(caption)).toBeVisible();
   await expect(
-    page.getByAltText(`${selectedCandidate.normalizedName}で撮影した記録写真`),
+    page.getByAltText(`${selectedCandidate.name}で撮影した記録写真`),
   ).toBeVisible();
   await expect(page.getByText('1件')).toBeVisible();
 
@@ -255,14 +251,14 @@ test('写真投稿が地図・聖地詳細・記録へ反映され、削除後�
   await expect(page.getByText('0件')).toBeVisible();
 
   await page.goto('/');
-  await expect(page.getByRole('button', { name: selectedCandidate.normalizedName })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: selectedCandidate.name })).toHaveCount(0);
 
   await page.goto(`/sacred-places/${siteId}`);
   await expect(page.getByText(caption)).toHaveCount(0);
   await expect(page.getByText('この聖地への投稿はまだありません。')).toBeVisible();
 
   await page.goto('/mypage/memories');
-  await expect(page.getByRole('heading', { name: selectedCandidate.normalizedName })).toHaveCount(
+  await expect(page.getByRole('heading', { name: selectedCandidate.name })).toHaveCount(
     0,
   );
 });

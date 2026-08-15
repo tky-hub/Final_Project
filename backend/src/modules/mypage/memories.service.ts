@@ -32,6 +32,9 @@ export class MemoriesService {
           },
         },
       },
+      mountain: {
+        select: { id: true, name: true, prefecture: true },
+      },
     } satisfies Prisma.PostSelect;
 
     const [posts, totalCount] = await this.prisma.$transaction([
@@ -51,12 +54,13 @@ export class MemoriesService {
         photoUrl: post.photoUrl,
         caption: post.caption,
         recordedAt: post.postedAt.toISOString(),
-        site: {
-          id: post.site.id,
-          name: post.site.name,
-          prefecture: post.site.prefecture,
-        },
-        mountain: post.site.mountain
+        placeType: post.site ? ('sacred_site' as const) : ('mountain' as const),
+        site: post.site
+          ? { id: post.site.id, name: post.site.name, prefecture: post.site.prefecture }
+          : null,
+        mountain: post.mountain
+          ? { id: post.mountain.id, name: post.mountain.name, prefecture: post.mountain.prefecture }
+          : post.site?.mountain
           ? {
               id: post.site.mountain.id,
               name: post.site.mountain.name,
@@ -74,7 +78,7 @@ export class MemoriesService {
     const [uniqueSites, aggregate] = await this.prisma.$transaction([
       this.prisma.post.findMany({
         where,
-        distinct: ['siteId'],
+        distinct: ['siteId', 'mountainId'],
         select: {
           site: {
             select: {
@@ -83,6 +87,7 @@ export class MemoriesService {
               mountainId: true,
             },
           },
+          mountain: { select: { id: true, prefecture: true } },
         },
       }),
       this.prisma.post.aggregate({
@@ -95,10 +100,16 @@ export class MemoriesService {
     return {
       recordCount: aggregate._count._all,
       mountainCount: new Set(
-        uniqueSites.flatMap(({ site }) => (site.mountainId ? [site.mountainId] : [])),
+        uniqueSites.flatMap(({ site, mountain }) =>
+          mountain ? [mountain.id] : site?.mountainId ? [site.mountainId] : [],
+        ),
       ).size,
-      siteCount: new Set(uniqueSites.map(({ site }) => site.id)).size,
-      prefectureCount: new Set(uniqueSites.map(({ site }) => site.prefecture)).size,
+      siteCount: new Set(uniqueSites.flatMap(({ site }) => (site ? [site.id] : []))).size,
+      prefectureCount: new Set(
+        uniqueSites.flatMap(({ site, mountain }) =>
+          site ? [site.prefecture] : mountain ? [mountain.prefecture] : [],
+        ),
+      ).size,
       lastRecordedAt: aggregate._max.postedAt?.toISOString() ?? null,
     };
   }

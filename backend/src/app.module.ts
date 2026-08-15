@@ -13,6 +13,7 @@ import { AdminPlacesModule } from './modules/admin-places/admin-places.module';
 import { AnnouncementsModule } from './modules/announcements/announcements.module';
 import { FavoritesModule } from './modules/favorites/favorites.module';
 import { MountainsModule } from './modules/mountains/mountains.module';
+import { PlaceSelectionModule } from './modules/place-selection/place-selection.module';
 
 @Module({
   imports: [
@@ -31,6 +32,7 @@ import { MountainsModule } from './modules/mountains/mountains.module';
     AnnouncementsModule,
     FavoritesModule,
     MountainsModule,
+    PlaceSelectionModule,
   ],
   controllers: [AppController],
   providers: [AppService],

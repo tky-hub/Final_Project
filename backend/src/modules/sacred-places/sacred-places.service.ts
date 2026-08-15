@@ -11,6 +11,7 @@ export class SacredPlacesService {
     const { category, keyword } = query;
 
     const where: Prisma.SacredSiteWhereInput = {
+      isPublished: true,
       ...(category ? { categoryId: category } : {}),
       ...(keyword
         ? {
@@ -69,7 +70,7 @@ export class SacredPlacesService {
 
   async findOne(id: string) {
     const site = await this.prisma.sacredSite.findUnique({
-      where: { id },
+      where: { id, isPublished: true },
       select: {
         id: true,
         name: true,
@@ -107,7 +108,7 @@ export class SacredPlacesService {
 
   async findDetail(id: string) {
     const site = await this.prisma.sacredSite.findUnique({
-      where: { id },
+      where: { id, isPublished: true },
       select: {
         id: true,
         name: true,

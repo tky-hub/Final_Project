@@ -28,7 +28,7 @@ export class PostsController {
 
   /**
    * POST /api/posts
-   * location/resolve(#75)で確定した座標・聖地IDを保存する。
+   * 公開済みマスタから選択した山IDまたは聖地IDを保存する。
    */
   @Post()
   @UseGuards(BetterAuthGuard)

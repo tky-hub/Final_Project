@@ -46,8 +46,8 @@
 - **認証**：Better Auth（`/api/auth/sign-up`・`sign-in`・`sign-out`・`session`に統一確定）
 - **決済**：MVPでは全ログインユーザーを無料として扱い、Stripe実決済は行わない。`subscriptions`は将来導入用の基盤として保持する
 - **画像保存**：NestJSの`uploads`へ保存し、Docker Composeの名前付きボリュームで永続化（DBにはURLとメタデータのみ保持）
-- **主な外部連携**：Annict API（作品情報）、mountix API（山岳データ）、Google Maps Platform（地図・ジオコーディング）。気象庁等の天気・災害情報連携は将来拡張
-- **AI**：MVPは座標マッピングの入力正規化と自然文山推薦に使用する。紹介文生成、装備品整形、一般お知らせの整文は将来拡張
+- **主な外部連携**：Annict API（作品情報）、mountix API（山岳データ）。MVPの投稿位置確定では外部地図・ジオコーディングAPIを使用しない
+- **AI**：MVPは自然文山推薦に使用する。投稿位置の推定、紹介文生成、装備品整形、一般お知らせの整文は行わない
 - **MVP実行環境**：ローカルのDocker Compose。外部ホスティングへのデプロイは将来拡張
 - **エラーレスポンス形式・エンドポイント命名規則**：全担当で統一確定（下記参照）
 
@@ -97,7 +97,6 @@ flowchart TB
         Stripe["Stripe（将来の実決済）"]
         Annict["Annict API"]
         Mountix["mountix API"]
-        GoogleMaps["Google Maps Platform"]
         JMA["気象庁データ系（将来）"]
         LLM["GPT-5-nano → Claude Haiku（将来）"]
     end
@@ -131,14 +130,12 @@ flowchart TB
     SacredPlaces --> Annict
 
     AIModule --> LLM
-    AIModule -->|座標入力正規化・自然文山推薦| SacredPlaces
-    Posts -->|座標マッピング依頼| AIModule
-    AIModule --> GoogleMaps
+    AIModule -->|自然文山推薦| SacredPlaces
 ```
 
 **補足**：
 
-- `AIModule`（④担当）のMVP用途は、写真投稿時の座標入力正規化と自然文による山推薦。紹介文・持ち物リスト・お知らせ下書きのAI処理は将来拡張
+- `AIModule`（④担当）のMVP用途は自然文による山推薦。写真投稿は確認済みの山・聖地マスタを選択し、未登録場所は管理者確認用に申請する
 - Better Authは外部サービスではなく、DB内に認証テーブル（`user`/`session`/`account`/`verification`）を自動生成するライブラリとして組み込む
 - Redisを使った天気キャッシュと、端末ローカル保存を含む完全オフライン対応は将来拡張。MVPは通信可能な環境を前提とする
 
@@ -182,7 +179,7 @@ backend/
 
 ### 起動コマンド
 
-初回はサンプルからGit管理外の環境変数ファイルを作成し、`BETTER_AUTH_SECRET`を開発用の32文字以上の値へ変更する。OpenAI・Google Mapsの実キーは通常のDocker確認では不要で、Issue 26の実結合時だけ設定する。
+初回はサンプルからGit管理外の環境変数ファイルを作成し、`BETTER_AUTH_SECRET`を開発用の32文字以上の値へ変更する。Google Mapsキーは不要。OpenAIの実キーは自然文山推薦の実結合時だけ設定する。
 
 ```powershell
 Copy-Item .env.example .env
@@ -211,7 +208,7 @@ docker compose exec backend npx @better-auth/cli generate  # Better Auth関連�
 - MVPではStripeへ接続しない。将来導入時も本番キーは絶対にリポジトリへ含めない
 - Better Authの`BETTER_AUTH_SECRET`（32文字以上）・`BETTER_AUTH_URL`も`.env`で管理する
 - Redis・DB接続情報も`.env`で管理する
-- OpenAI・Google Maps等の外部APIキーはGit管理外の`.env`で管理する。実キーによる結合確認はIssue 26で扱う
+- OpenAI等、MVPに残る外部APIキーはGit管理外の`.env`で管理する。Google Mapsキーは使用しない
 - AWSのアカウント・認証情報・SDK・サービスはMVPで使用しない
 
 ## MVP環境構成
@@ -226,7 +223,7 @@ docker compose exec backend npx @better-auth/cli generate  # Better Auth関連�
 | キャッシュ | Redisコンテナ |
 | 投稿画像 | NestJSの`uploads/posts`へ保存し、`uploads_data`名前付きボリュームで永続化 |
 | 認証 | Better Auth。開発用シークレットをGit管理外の`.env`へ設定 |
-| 外部API | OpenAI・Google MapsをDocker Composeから利用。実キー確認はIssue 26で実施 |
+| 外部API | 自然文山推薦でOpenAIを利用。投稿位置確定は登録済みマスタを使用し、Google Mapsは利用しない |
 | シードデータ | `docker compose exec backend npm run seed`で投入 |
 
 コンテナ構成の確認、ビルド、起動、マイグレーション、シード、疎通確認はすべてDocker Composeを基準にする。ホスティング契約、ドメイン、SSL、外部CI/CD、クラウド監視、外部環境用の秘密情報管理はMVP完了条件に含めない。

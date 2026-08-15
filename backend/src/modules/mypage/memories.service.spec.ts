@@ -51,6 +51,7 @@ describe('MemoriesService', () => {
           photoUrl: '/memory.jpg',
           caption: '山頂からの景色',
           recordedAt: '2026-08-10T03:00:00.000Z',
+          placeType: 'sacred_site',
           site: { id: 'site-id', name: '山頂展望台', prefecture: '三重県' },
           mountain: { id: 'mountain-id', name: '御在所岳' },
         },
@@ -83,6 +84,7 @@ describe('MemoriesService', () => {
             mountain: { select: { id: true, name: true } },
           },
         },
+        mountain: { select: { id: true, name: true, prefecture: true } },
       },
       orderBy: [{ postedAt: 'asc' }, { id: 'asc' }],
       skip: 1,
@@ -142,7 +144,7 @@ describe('MemoriesService', () => {
     expect(postFindMany).toHaveBeenCalledWith(
       expect.objectContaining({
         where: { userId: 'session-user-id', deletedAt: null },
-        distinct: ['siteId'],
+        distinct: ['siteId', 'mountainId'],
       }),
     );
     expect(postAggregate).toHaveBeenCalledWith(

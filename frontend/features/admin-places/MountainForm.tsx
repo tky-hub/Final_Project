@@ -18,6 +18,8 @@ type TagForm = { enabled: boolean; sourceUrl: string; verifiedAt: string };
 type FormState = {
   name: string;
   nameKana: string;
+  aliases: string;
+  isPublished: boolean;
   prefecture: string;
   elevation: string;
   difficulty: string;
@@ -46,6 +48,8 @@ function initialState(mountain?: AdminMountain): FormState {
   return {
     name: mountain?.name ?? '',
     nameKana: mountain?.nameKana ?? '',
+    aliases: mountain?.aliases.join('、') ?? '',
+    isPublished: mountain?.isPublished ?? true,
     prefecture: mountain?.prefecture ?? '',
     elevation: mountain ? String(mountain.elevation) : '',
     difficulty: mountain?.difficulty ?? '',
@@ -82,6 +86,11 @@ export function MountainForm({ mountain, saving, onCancel, onSave }: MountainFor
     () => ({
       name: form.name.trim(),
       nameKana: form.nameKana.trim(),
+      aliases: form.aliases
+        .split(/[、,]/)
+        .map((alias) => alias.trim())
+        .filter(Boolean),
+      isPublished: form.isPublished,
       prefecture: form.prefecture.trim(),
       elevation: Number(form.elevation),
       difficulty: form.difficulty.trim() || null,
@@ -147,6 +156,25 @@ export function MountainForm({ mountain, saving, onCancel, onSave }: MountainFor
               value={form.nameKana}
               onChange={(e) => update('nameKana', e.target.value)}
             />
+          </label>
+          <label className={labelClass}>
+            別名（読点区切り）
+            <input
+              className={inputClass}
+              maxLength={500}
+              value={form.aliases}
+              onChange={(e) => update('aliases', e.target.value)}
+            />
+          </label>
+          <label className={`${labelClass} flex-row items-center self-end pb-3`}>
+            <input
+              type="checkbox"
+              checked={form.isPublished}
+              onChange={(e) =>
+                setForm((current) => ({ ...current, isPublished: e.target.checked }))
+              }
+            />
+            候補として公開する
           </label>
           <label className={labelClass}>
             都道府県<span className="text-momiji">必須</span>
@@ -370,6 +398,7 @@ export function MountainForm({ mountain, saving, onCancel, onSave }: MountainFor
         summary={[
           { label: '山名', value: input.name },
           { label: '都道府県', value: input.prefecture },
+          { label: '公開状態', value: input.isPublished ? '公開' : '非公開' },
           { label: '座標', value: `${input.latitude}, ${input.longitude}` },
           { label: '往復所要時間', value: `${input.searchAttributes.roundTripMinutes}分` },
           {

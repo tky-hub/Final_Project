@@ -120,7 +120,7 @@
 | equipment_summary | TEXT | NULL可 | | **将来拡張用**：AIが`mountain_equipment`を参照して整形した持ち物文章。MVPでは使用を必須とせず、構造化一覧を直接表示する |
 | created_at / updated_at | TIMESTAMP | NOT NULL | | 共通カラム |
 
-**補足**：天気・災害情報とそのRedisキャッシュは将来拡張であり、MVPでは取得・保存しない。地図表示は**Google Maps Platform**を利用し、本テーブルの`latitude`/`longitude`をそのまま渡す。**データソース（現時点の情報。要確認）**：`name`・`elevation`・`latitude`/`longitude`等の初期シードデータは、**mountix API**（国内山岳の標高・位置情報API）を正データとして取り込むことを想定している。
+**補足**：天気・災害情報とそのRedisキャッシュは将来拡張であり、MVPでは取得・保存しない。地図表示は確認済みマスタの`latitude`/`longitude`をイラストマップへ投影する。`name`・`elevation`・`latitude`/`longitude`等の初期データは、出典URLと確認日時を記録して管理者が登録する。
 
 #### 3-3-1. `mountain_search_attributes`（AI推薦用構造化属性）
 
@@ -162,7 +162,7 @@ MVPのAI推薦対象として登録する山には`mountain_search_attributes`�
 | description | TEXT | NULL可 | | 由来・紹介文。MVPは運営が確認して手動登録し、AI生成は将来拡張 |
 | annict_work_id | VARCHAR | NULL可 | | 【現時点の情報・要確認】Annict APIの作品IDを保持し、アニメ・映画カテゴリの聖地と作品情報を紐付ける想定 |
 | prefecture | VARCHAR | NOT NULL | | ユーザーが入力する都道府県（座標マッピングの入力元） |
-| latitude | DECIMAL | NOT NULL | | 緯度（**Exif等の写真メタデータからは取得しない**。ユーザーが入力した都道府県＋聖地名称をもとに座標を付与する。**現時点の情報・要確認**：Google Maps Platformの逆ジオコーディングを使うか、AIが直接推定するかは担当者の設計時に確定） |
+| latitude | DECIMAL | NOT NULL | | 緯度（**Exif等の写真メタデータやユーザー入力からは取得しない**。管理者が出典を確認して登録したマスタ座標を使用する） |
 | longitude | DECIMAL | NOT NULL | | 経度（同上） |
 | thumbnail_url | VARCHAR | NULL可 | | 【2026-07-26追加・#58実装時判明】一覧・モーダル表示用の代表写真URL。運営がSeedデータ投入時に用意する（投稿写真とは別） |
 | created_by | TEXT | NULL可 | FK → user.id | 運営登録はNULL、ユーザー投稿追加の場合はそのユーザー（Better Authの`user.id`はTEXT型） |
@@ -367,7 +367,7 @@ user (1) ── (多) sacred_sites（created_by。ユーザー投稿による拡
 ## 7. 地図表示について
 
 - `maps`のような専用テーブルは持たない
-- `mountains.latitude` / `longitude`（および`sacred_sites.latitude` / `longitude`）を、そのままGoogle Maps・Leaflet等の地図ライブラリに渡して表示する
+- `mountains.latitude` / `longitude`（および`sacred_sites.latitude` / `longitude`）を、イラストマップへ投影して表示する
 
 ---
 
@@ -375,7 +375,7 @@ user (1) ── (多) sacred_sites（created_by。ユーザー投稿による拡
 
 - **1投稿1枚の前提**：複数枚の写真投稿を許可する場合は、`posts`の設計変更（別テーブル化）が必要
 - **`announcements`のホーム画面での表示件数・並び順**：一般的な運営告知を何件表示するか、公開日時順または運営指定順のどちらにするかをUI側と合わせて要確認。危険度・緊急度による並び替えはMVPでは行わない
-- **座標マッピングのロジック**：都道府県＋聖地名称→座標、という変換を「AIが直接推定する」か「Google Maps Platformの逆ジオコーディングAPIで確定する」か（あるいはAIが入力整形を担い、確定はGoogle Maps側で行うか）、実装方式は担当者の設計時に確定する
+- **座標マッピングのロジック**：投稿時は登録済みの山・聖地マスタを1件選択し、サーバーがマスタ座標を取得する。AIや外部ジオコーディングによる座標推定は行わない
 - **`annict_work_id`の使い方**：Annict APIから取得した作品情報を、どこまで`sacred_sites`に反映するか（話数情報等も持たせるか）は要検討
 - **説明文・お知らせの情報源・粒度**：MVPの`sacred_sites.description`は運営が確認して登録する。紹介文のAI生成は将来拡張。`announcements`はMVPではシード／起動時投入データを読み取り表示し、AI整文は将来拡張とする
 - ~~カテゴリの自動タグ付け~~ → 2026-07-23確定（3-4節参照）
@@ -389,7 +389,7 @@ user (1) ── (多) sacred_sites（created_by。ユーザー投稿による拡
 - `categories`は固定リストとして設計書に明記せず、マスタデータをそのままフィルタとして動的に生成する（3-6参照）。
 - `announcements`はMVPではシードまたは起動時投入データを読み取り表示し、アプリ内の投稿・編集機能を設けない。一般的な運営告知に使用し、公式の天気・災害・通行止め情報とは位置づけない。随時編集と将来の公式防災情報は別途設計する。
 - 認証はFirebase AuthenticationからBetter Authに変更。`users`は`user`（Better Auth管理・拡張可）に置き換え、`session`・`account`・`verification`が新たに加わる（3-1参照）。
-- 投稿の位置情報はExif（写真のメタデータ）から取得せず、ユーザー入力（都道府県＋聖地名称）をもとに座標をマッピングする（AI／Google Maps Platformのどちらで確定するかは本節参照）。写真のメタデータはアップロード時に自動削除する（3-4・3-9参照）。
+- 投稿の位置情報はExif（写真のメタデータ）やユーザー入力から取得せず、選択された確認済み山・聖地マスタの座標を使用する。写真のメタデータはアップロード時に自動削除する（3-4・3-9参照）。
 - 技術スタックは、フロントエンド：Next.js、バックエンド：NestJS、認証：Better Authで確定。決済は将来Stripe導入を想定し、MVPでは有料区分を利用できる基盤のみ準備する。
 
 ---

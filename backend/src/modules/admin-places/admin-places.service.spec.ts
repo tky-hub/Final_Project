@@ -207,7 +207,11 @@ describe('AdminPlacesService', () => {
 
     expect(tx.mountain.update).toHaveBeenCalledWith({
       where: { id: mountainRecord().id },
-      data: { name: '高尾山（更新）' },
+      data: {
+        name: '高尾山（更新）',
+        sourceUrl: 'https://example.com/route',
+        verifiedAt: new Date('2026-08-10T00:00:00.000Z'),
+      },
     });
     expect(tx.mountainSearchAttributes.upsert).toHaveBeenCalled();
     expect(tx.mountainTag.deleteMany).toHaveBeenCalledWith({

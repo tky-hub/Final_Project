@@ -140,7 +140,7 @@
 | Stripe | 決済 | REST API（JSON） | 【将来拡張】MVPでは連携しない |
 | Annict API | アニメ作品・話数情報の取得 | REST API（JSON） | 聖地情報と作品を紐付ける際に使用 |
 | mountix API | 国内山岳の標高・位置情報の取得 | REST API（JSON） | 山の基本情報の正データとして利用 |
-| Google Maps Platform | 地図表示、写真マッピング、位置検索 | REST API / JS SDK（JSON） | マッピング機能の中核。ピン表示・逆ジオコーディング等 |
+| 確認済み山・聖地マスタ | 地図表示、写真投稿先の選択 | アプリ内DB | 出典確認済み座標をイラストマップへ投影し、外部ジオコーディングは使用しない |
 | 気象庁API等（将来候補） | 将来の天気・災害情報取得 | REST API（JSON） | MVPでは接続しない。実装着手時に公式仕様・利用条件・代替サービスを再評価する |
 | Instagram/Facebook Graph API | SNS連携（将来検討） | REST API（JSON） | 初期リリースはスコープ外 |
 
