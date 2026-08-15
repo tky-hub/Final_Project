@@ -1,6 +1,7 @@
 import { CommunityDetailPage } from '@/features/community/CommunityDetailPage';
 import { communityApi } from '@/lib/api/community';
 import { authClient } from '@/lib/auth-client';
+import { fetchMountainSacredPlaces } from '@/lib/api/favorites';
 import type { ThreadDetail } from '@/types/community';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -11,6 +12,7 @@ vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn() }) }));
 vi.mock('@/lib/auth-client', () => ({
   authClient: { useSession: vi.fn() },
 }));
+vi.mock('@/lib/api/favorites', () => ({ fetchMountainSacredPlaces: vi.fn() }));
 
 vi.mock('@/lib/api/community', async (importOriginal) => {
   const original = await importOriginal<typeof import('@/lib/api/community')>();
@@ -74,6 +76,7 @@ describe('CommunityDetailPage', () => {
     });
     vi.mocked(communityApi.removeComment).mockResolvedValue(undefined);
     vi.mocked(communityApi.removeThread).mockResolvedValue(undefined);
+    vi.mocked(fetchMountainSacredPlaces).mockResolvedValue({ sites: [], count: 0 });
   });
 
   it('本人に編集・削除を表示し、closedスレッドでは投稿を無効化する', async () => {
@@ -135,5 +138,23 @@ describe('CommunityDetailPage', () => {
       }),
     );
     await waitFor(() => expect(communityApi.findThread).toHaveBeenCalledTimes(2));
+  });
+
+  it('山に関連する聖地詳細への導線を表示する', async () => {
+    vi.mocked(communityApi.findThread).mockResolvedValue({
+      ...baseThread,
+      mountain: { id: 'mountain-id', name: '高尾山', prefecture: '東京都', elevation: 599 },
+    });
+    vi.mocked(fetchMountainSacredPlaces).mockResolvedValue({
+      sites: [{ id: 'site-id', name: '薬王院' }],
+      count: 1,
+    });
+
+    render(<CommunityDetailPage threadId="thread-id" />);
+
+    expect(await screen.findByRole('link', { name: '薬王院' })).toHaveAttribute(
+      'href',
+      '/sacred-places/site-id',
+    );
   });
 });

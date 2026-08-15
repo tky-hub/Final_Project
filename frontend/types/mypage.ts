@@ -1,4 +1,5 @@
 export type UserStatus = 'active' | 'withdrawn';
+export type UserRole = 'user' | 'admin';
 
 export type MypageSessionUser = {
   id: string;
@@ -7,6 +8,7 @@ export type MypageSessionUser = {
   emailVerified: boolean;
   image?: string | null;
   status?: UserStatus;
+  role?: UserRole;
 };
 
 export type MypageSession = {

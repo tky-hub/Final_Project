@@ -80,7 +80,14 @@ export function SacredPlaceDetailView({ id }: SacredPlaceDetailViewProps) {
       <MountainInfo mountain={detail.mountain} />
       <PackingList items={detail.packingList} />
       <SacredPlacePosts posts={detail.posts} />
-      <CtaButtons siteId={detail.id} communityUrl="/community" />
+      <CtaButtons
+        siteId={detail.id}
+        communityUrl={
+          detail.mountain
+            ? `/community?mountainId=${encodeURIComponent(detail.mountain.id)}`
+            : '/community'
+        }
+      />
 
       <Link href="/" className="text-txt-main/70 hover:text-txt-main text-center text-sm">
         ← Homeへ戻る

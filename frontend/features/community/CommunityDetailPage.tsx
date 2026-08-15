@@ -5,6 +5,7 @@ import { ConfirmDialog } from '@/components/community/ConfirmDialog';
 import { PublicProfileDialog } from '@/components/community/PublicProfileDialog';
 import { UserAvatar } from '@/components/community/UserAvatar';
 import { communityApi, CommunityApiError, communityErrorMessage } from '@/lib/api/community';
+import { fetchMountainSacredPlaces } from '@/lib/api/favorites';
 import {
   COMMUNITY_PAGE_SIZE,
   formatCommunityDate,
@@ -18,6 +19,7 @@ import type {
   ThreadDetail,
 } from '@/types/community';
 import type { MypageSessionUser } from '@/types/mypage';
+import type { RelatedSacredPlace } from '@/types/favorite';
 import {
   AlertTriangle,
   ArrowLeft,
@@ -52,6 +54,10 @@ export function CommunityDetailPage({ threadId }: { threadId: string }) {
   const [actionError, setActionError] = useState<string | null>(null);
   const [threadDeleteOpen, setThreadDeleteOpen] = useState(false);
   const [commentToDelete, setCommentToDelete] = useState<CommentItem | null>(null);
+  const [relatedSacredPlaces, setRelatedSacredPlaces] = useState<{
+    mountainId: string;
+    sites: RelatedSacredPlace[];
+  }>({ mountainId: '', sites: [] });
 
   const loadThread = useCallback(async () => {
     try {
@@ -118,6 +124,24 @@ export function CommunityDetailPage({ threadId }: { threadId: string }) {
       active = false;
     };
   }, [commentPage, threadId]);
+
+  useEffect(() => {
+    const mountainId = thread?.mountain?.id;
+    if (!mountainId) return;
+
+    let active = true;
+    fetchMountainSacredPlaces(mountainId)
+      .then(({ sites }) => {
+        if (active) setRelatedSacredPlaces({ mountainId, sites });
+      })
+      .catch(() => {
+        if (active) setRelatedSacredPlaces({ mountainId, sites: [] });
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [thread?.mountain?.id]);
 
   function retryThread() {
     setLoading(true);
@@ -261,10 +285,30 @@ export function CommunityDetailPage({ threadId }: { threadId: string }) {
         </div>
         <h1 className="mt-6 text-2xl leading-10 font-bold">{thread.title}</h1>
         {thread.mountain && (
-          <p className="text-secondary mt-3 flex items-center gap-2 text-sm">
-            <Mountain className="size-5" />
-            {thread.mountain.name}（{thread.mountain.prefecture}・標高{thread.mountain.elevation}m）
-          </p>
+          <div className="mt-3">
+            <p className="text-secondary flex items-center gap-2 text-sm">
+              <Mountain className="size-5" />
+              {thread.mountain.name}（{thread.mountain.prefecture}・標高
+              {thread.mountain.elevation}m）
+            </p>
+            {relatedSacredPlaces.mountainId === thread.mountain.id &&
+              relatedSacredPlaces.sites.length > 0 && (
+                <nav aria-label={`${thread.mountain.name}に関連する聖地`} className="mt-3">
+                  <p className="text-iwa text-xs font-semibold">関連する聖地</p>
+                  <div className="mt-2 flex flex-wrap gap-2">
+                    {relatedSacredPlaces.sites.map((site) => (
+                      <Link
+                        key={site.id}
+                        href={`/sacred-places/${encodeURIComponent(site.id)}`}
+                        className="border-secondary text-secondary rounded-full border px-3 py-1.5 text-xs font-semibold"
+                      >
+                        {site.name}
+                      </Link>
+                    ))}
+                  </div>
+                </nav>
+              )}
+          </div>
         )}
         <p className="mt-5 text-sm leading-8 whitespace-pre-wrap">
           {thread.description || '本文はありません。'}
