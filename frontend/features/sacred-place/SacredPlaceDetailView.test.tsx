@@ -2,10 +2,14 @@ import { SacredPlaceDetailView } from '@/features/sacred-place/SacredPlaceDetail
 import { useSacredPlaceDetail } from '@/hooks/useSacredPlaceDetail';
 import type { SacredPlaceDetail } from '@/types/sacred-place-detail';
 import { render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn() }) }));
-vi.mock('@/hooks/useIsMember', () => ({ useIsMember: () => false }));
+const push = vi.fn();
+let isMember = false;
+
+vi.mock('next/navigation', () => ({ useRouter: () => ({ push }) }));
+vi.mock('@/hooks/useIsMember', () => ({ useIsMember: () => isMember }));
 vi.mock('@/hooks/useSacredPlaceDetail', () => ({ useSacredPlaceDetail: vi.fn() }));
 
 const detail: SacredPlaceDetail = {
@@ -41,6 +45,8 @@ const detail: SacredPlaceDetail = {
 
 describe('SacredPlaceDetailView', () => {
   beforeEach(() => {
+    push.mockReset();
+    isMember = false;
     vi.mocked(useSacredPlaceDetail).mockReturnValue({
       detail,
       isLoading: false,
@@ -76,5 +82,15 @@ describe('SacredPlaceDetailView', () => {
 
     expect(screen.getByRole('alert')).toHaveTextContent('聖地情報が見つかりませんでした。');
     expect(screen.queryByText('確認用ピン')).not.toBeInTheDocument();
+  });
+
+  it('関連する山で絞り込んだコミュニティへ移動する', async () => {
+    isMember = true;
+    const user = userEvent.setup();
+    render(<SacredPlaceDetailView id="site-1" />);
+
+    await user.click(screen.getByRole('button', { name: 'この聖地について話す' }));
+
+    expect(push).toHaveBeenCalledWith('/community?mountainId=mountain-1');
   });
 });

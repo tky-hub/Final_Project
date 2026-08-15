@@ -4,22 +4,26 @@
 import { AuthPromptModal } from '@/components/auth/AuthPromptModal';
 import { useSidebar } from '@/components/SidebarProvider';
 import { authClient } from '@/lib/auth-client';
+import type { MypageSessionUser } from '@/types/mypage';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 
 export function Sidebar() {
+  const router = useRouter();
   const { isOpen, close } = useSidebar();
   const { data: session, isPending } = authClient.useSession();
   const [showAuthPrompt, setShowAuthPrompt] = useState(false);
 
   const isLoggedIn = !isPending && !!session;
-  const isAdmin = isLoggedIn && (session.user as { role?: string }).role === 'admin';
+  const currentUser = session?.user as MypageSessionUser | undefined;
+  const isAdmin = isLoggedIn && currentUser?.role === 'admin';
 
   const handlePostClick = () => {
     close();
     if (isLoggedIn) {
       // 聖地未指定のまま投稿画面へ
-      window.location.href = '/posts/new';
+      router.push('/posts/new');
     } else {
       setShowAuthPrompt(true);
     }
@@ -28,7 +32,8 @@ export function Sidebar() {
   const handleSignOut = async () => {
     await authClient.signOut();
     close();
-    window.location.href = '/';
+    router.replace('/');
+    router.refresh();
   };
 
   return (
