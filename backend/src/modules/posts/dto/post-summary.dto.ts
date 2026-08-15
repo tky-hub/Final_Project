@@ -4,7 +4,8 @@
 export class PostSummaryDto {
   id!: string;
   userId!: string;
-  siteId!: string;
+  siteId!: string | null;
+  mountainId!: string | null;
   photoUrl!: string | null;
   caption!: string | null;
   postedAt!: Date;

@@ -128,6 +128,17 @@ export class MountainWriteDto {
   @Max(180)
   longitude!: number;
 
+  @IsOptional()
+  @IsArray()
+  @ArrayUnique()
+  @IsString({ each: true })
+  @MaxLength(100, { each: true })
+  aliases?: string[];
+
+  @IsOptional()
+  @IsBoolean()
+  isPublished?: boolean;
+
   @IsDefined()
   @ValidateNested()
   @Type(() => MountainSearchAttributesDto)

@@ -18,6 +18,7 @@ const response: MemoriesResponse = {
       photoUrl: '/uploads/takao.jpg',
       caption: '紅葉がきれいでした。',
       recordedAt: '2026-08-07T03:00:00.000Z',
+      placeType: 'sacred_site',
       site: { id: 'site-1', name: '薬王院', prefecture: '東京都' },
       mountain: { id: 'mountain-1', name: '高尾山' },
     },

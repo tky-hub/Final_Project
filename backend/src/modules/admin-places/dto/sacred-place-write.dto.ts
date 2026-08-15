@@ -1,6 +1,10 @@
 import { Transform, Type } from 'class-transformer';
 import { PartialType } from '@nestjs/swagger';
 import {
+  ArrayUnique,
+  IsArray,
+  IsBoolean,
+  IsISO8601,
   IsNotEmpty,
   IsIn,
   IsNumber,
@@ -31,6 +35,19 @@ export class SacredPlaceWriteDto {
   @IsNotEmpty()
   @MaxLength(150)
   name!: string;
+
+  @Transform(({ value }: { value: unknown }) => emptyToNull(value))
+  @IsOptional()
+  @IsString()
+  @MaxLength(150)
+  nameKana?: string | null;
+
+  @IsOptional()
+  @IsArray()
+  @ArrayUnique()
+  @IsString({ each: true })
+  @MaxLength(150, { each: true })
+  aliases?: string[];
 
   @Transform(({ value }: { value: unknown }) => trim(value))
   @IsString()
@@ -80,6 +97,20 @@ export class SacredPlaceWriteDto {
   @Min(-180)
   @Max(180)
   longitude!: number;
+
+  @Transform(({ value }: { value: unknown }) => emptyToNull(value))
+  @IsOptional()
+  @IsUrl({ protocols: ['http', 'https'], require_protocol: true })
+  @MaxLength(2048)
+  sourceUrl?: string | null;
+
+  @IsOptional()
+  @IsISO8601({ strict: true })
+  verifiedAt?: string | null;
+
+  @IsOptional()
+  @IsBoolean()
+  isPublished?: boolean;
 
   @Transform(({ value }: { value: unknown }) => emptyToNull(value))
   @IsOptional()

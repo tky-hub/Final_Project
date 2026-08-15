@@ -1,10 +1,16 @@
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001';
 
-export type LocationCandidate = {
-  normalizedName: string;
+export type PlaceCandidate = {
+  type: 'mountain' | 'sacred_site';
+  id: string;
+  name: string;
+  nameKana: string | null;
+  prefecture: string;
   lat: number;
   lng: number;
-  formattedAddress: string;
+  sourceUrl: string | null;
+  verifiedAt: string | null;
+  mountain: { id: string; name: string } | null;
 };
 
 export type RegisteredSite = {
@@ -58,11 +64,10 @@ async function postFetch<T>(path: string, init: RequestInit = {}): Promise<T> {
   return body as T;
 }
 
-export async function resolvePostLocation(prefecture: string, placeName: string) {
-  return postFetch<{ candidates: LocationCandidate[] }>('/api/posts/location/resolve', {
-    method: 'POST',
-    body: JSON.stringify({ prefecture, placeName }),
-  });
+export async function fetchPlaceCandidates(prefecture: string, keyword: string) {
+  const query = new URLSearchParams({ prefecture });
+  if (keyword.trim()) query.set('keyword', keyword.trim());
+  return postFetch<PlaceCandidate[]>(`/api/place-candidates?${query}`);
 }
 
 export async function fetchRegisteredSites(keyword: string): Promise<RegisteredSite[]> {
@@ -91,16 +96,44 @@ type CreatePostInput = {
   photoUrl: string;
   caption?: string;
 } & (
-  | { siteId: string; location?: never }
-  | {
-      siteId?: never;
-      location: LocationCandidate & { prefecture: string };
-    }
+  | { siteId: string; mountainId?: never }
+  | { siteId?: never; mountainId: string }
 );
 
 export async function createPost(input: CreatePostInput) {
-  return postFetch<{ postId: string; siteId: string }>('/api/posts', {
+  return postFetch<{ postId: string; siteId: string | null; mountainId: string | null }>('/api/posts', {
     method: 'POST',
     body: JSON.stringify(input),
   });
+}
+
+export type PlaceRegistrationRequest = {
+  id: string;
+  placeType: 'mountain' | 'sacred_site';
+  name: string;
+  prefecture: string;
+  referenceUrl: string | null;
+  note: string | null;
+  status: 'pending' | 'approved' | 'rejected';
+  rejectionReason: string | null;
+  approvedMountainId: string | null;
+  approvedSiteId: string | null;
+  createdAt: string;
+};
+
+export async function createPlaceRegistrationRequest(input: {
+  placeType: 'mountain' | 'sacred_site';
+  name: string;
+  prefecture: string;
+  referenceUrl?: string;
+  note?: string;
+}) {
+  return postFetch<PlaceRegistrationRequest>('/api/place-registration-requests', {
+    method: 'POST',
+    body: JSON.stringify(input),
+  });
+}
+
+export async function fetchMyPlaceRegistrationRequests() {
+  return postFetch<PlaceRegistrationRequest[]>('/api/place-registration-requests/mine');
 }

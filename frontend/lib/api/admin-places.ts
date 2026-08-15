@@ -5,6 +5,7 @@ import type {
   MountainInput,
   SacredPlaceInput,
   SaveResult,
+  AdminPlaceRegistrationRequest,
 } from '@/types/admin-place';
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001';
@@ -95,6 +96,20 @@ export const adminPlacesApi = {
   },
   findCategories() {
     return adminFetch<AdminCategory[]>('/api/categories');
+  },
+  findPlaceRegistrationRequests(status = 'pending') {
+    return adminFetch<AdminPlaceRegistrationRequest[]>(
+      `/api/admin/place-registration-requests?status=${encodeURIComponent(status)}`,
+    );
+  },
+  reviewPlaceRegistrationRequest(
+    id: string,
+    input: { status: 'approved'; approvedPlaceId: string } | { status: 'rejected'; rejectionReason: string },
+  ) {
+    return adminFetch<AdminPlaceRegistrationRequest>(
+      `/api/admin/place-registration-requests/${id}`,
+      { method: 'PATCH', body: JSON.stringify(input) },
+    );
   },
 };
 

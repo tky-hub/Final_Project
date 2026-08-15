@@ -16,6 +16,10 @@ const mountainSelect = {
   recommendedSeason: true,
   latitude: true,
   longitude: true,
+  aliases: true,
+  sourceUrl: true,
+  verifiedAt: true,
+  isPublished: true,
   createdAt: true,
   updatedAt: true,
   searchAttributes: {
@@ -38,6 +42,8 @@ const mountainSelect = {
 const sacredPlaceSelect = {
   id: true,
   name: true,
+  nameKana: true,
+  aliases: true,
   prefecture: true,
   categoryId: true,
   mountainId: true,
@@ -47,6 +53,9 @@ const sacredPlaceSelect = {
   workTitle: true,
   latitude: true,
   longitude: true,
+  sourceUrl: true,
+  verifiedAt: true,
+  isPublished: true,
   thumbnailUrl: true,
   createdAt: true,
   updatedAt: true,
@@ -113,6 +122,10 @@ export class AdminPlacesService {
       const created = await tx.mountain.create({
         data: {
           ...mountainData,
+          aliases: mountainData.aliases ?? [],
+          isPublished: mountainData.isPublished ?? true,
+          sourceUrl: searchAttributes.sourceUrl,
+          verifiedAt: new Date(searchAttributes.verifiedAt),
           difficulty: mountainData.difficulty ?? null,
           recommendedSeason: mountainData.recommendedSeason ?? null,
         },
@@ -405,6 +418,8 @@ export class AdminPlacesService {
   private toSacredPlaceData(dto: CreateSacredPlaceDto) {
     return {
       name: dto.name,
+      nameKana: dto.nameKana ?? null,
+      aliases: dto.aliases ?? [],
       prefecture: dto.prefecture,
       categoryId: dto.categoryId,
       mountainId: dto.mountainId ?? null,
@@ -414,6 +429,9 @@ export class AdminPlacesService {
       workTitle: dto.workTitle ?? null,
       latitude: dto.latitude,
       longitude: dto.longitude,
+      sourceUrl: dto.sourceUrl ?? null,
+      verifiedAt: dto.verifiedAt ? new Date(dto.verifiedAt) : null,
+      isPublished: dto.isPublished ?? true,
       thumbnailUrl: dto.thumbnailUrl ?? null,
     };
   }
@@ -428,12 +446,18 @@ export class AdminPlacesService {
       ...(dto.recommendedSeason !== undefined ? { recommendedSeason: dto.recommendedSeason } : {}),
       ...(dto.latitude !== undefined ? { latitude: dto.latitude } : {}),
       ...(dto.longitude !== undefined ? { longitude: dto.longitude } : {}),
+      ...(dto.aliases !== undefined ? { aliases: dto.aliases } : {}),
+      ...(dto.isPublished !== undefined ? { isPublished: dto.isPublished } : {}),
+      sourceUrl: dto.searchAttributes.sourceUrl,
+      verifiedAt: new Date(dto.searchAttributes.verifiedAt),
     };
   }
 
   private toSacredPlaceUpdateData(dto: UpdateSacredPlaceDto) {
     return {
       ...(dto.name !== undefined ? { name: dto.name } : {}),
+      ...(dto.nameKana !== undefined ? { nameKana: dto.nameKana } : {}),
+      ...(dto.aliases !== undefined ? { aliases: dto.aliases } : {}),
       ...(dto.prefecture !== undefined ? { prefecture: dto.prefecture } : {}),
       ...(dto.categoryId !== undefined ? { categoryId: dto.categoryId } : {}),
       ...(dto.mountainId !== undefined ? { mountainId: dto.mountainId } : {}),
@@ -443,6 +467,11 @@ export class AdminPlacesService {
       ...(dto.workTitle !== undefined ? { workTitle: dto.workTitle } : {}),
       ...(dto.latitude !== undefined ? { latitude: dto.latitude } : {}),
       ...(dto.longitude !== undefined ? { longitude: dto.longitude } : {}),
+      ...(dto.sourceUrl !== undefined ? { sourceUrl: dto.sourceUrl } : {}),
+      ...(dto.verifiedAt !== undefined
+        ? { verifiedAt: dto.verifiedAt ? new Date(dto.verifiedAt) : null }
+        : {}),
+      ...(dto.isPublished !== undefined ? { isPublished: dto.isPublished } : {}),
       ...(dto.thumbnailUrl !== undefined ? { thumbnailUrl: dto.thumbnailUrl } : {}),
     };
   }
@@ -458,6 +487,10 @@ export class AdminPlacesService {
       recommendedSeason: mountain.recommendedSeason,
       latitude: Number(mountain.latitude),
       longitude: Number(mountain.longitude),
+      aliases: mountain.aliases,
+      sourceUrl: mountain.sourceUrl,
+      verifiedAt: mountain.verifiedAt?.toISOString() ?? null,
+      isPublished: mountain.isPublished,
       searchAttributes: mountain.searchAttributes
         ? {
             ...mountain.searchAttributes,
@@ -478,6 +511,8 @@ export class AdminPlacesService {
     return {
       id: sacredPlace.id,
       name: sacredPlace.name,
+      nameKana: sacredPlace.nameKana,
+      aliases: sacredPlace.aliases,
       prefecture: sacredPlace.prefecture,
       categoryId: sacredPlace.categoryId,
       category: sacredPlace.category,
@@ -489,6 +524,9 @@ export class AdminPlacesService {
       workTitle: sacredPlace.workTitle,
       latitude: Number(sacredPlace.latitude),
       longitude: Number(sacredPlace.longitude),
+      sourceUrl: sacredPlace.sourceUrl,
+      verifiedAt: sacredPlace.verifiedAt?.toISOString() ?? null,
+      isPublished: sacredPlace.isPublished,
       thumbnailUrl: sacredPlace.thumbnailUrl,
       createdAt: sacredPlace.createdAt.toISOString(),
       updatedAt: sacredPlace.updatedAt.toISOString(),

@@ -164,6 +164,9 @@ test('管理画面だけで聖地を登録して再編集できる', async ({ pa
   await page.getByLabel(/関連する山/).selectOption('22222222-2222-4222-8222-222222222222');
   await page.getByLabel(/緯度/).fill('35.625');
   await page.getByLabel(/経度/).fill('139.25');
+  await page
+    .getByLabel(/座標・名称の出典URL/)
+    .fill('https://example.com/takao-yakuoin');
   const createRequest = page.waitForRequest(
     (request) =>
       request.method() === 'POST' && new URL(request.url()).pathname === '/api/admin/sacred-places',

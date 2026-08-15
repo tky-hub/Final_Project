@@ -5,14 +5,16 @@ export type MemoryItem = {
   photoUrl: string | null;
   caption: string | null;
   recordedAt: string;
+  placeType: 'mountain' | 'sacred_site';
   site: {
     id: string;
     name: string;
     prefecture: string;
-  };
+  } | null;
   mountain: {
     id: string;
     name: string;
+    prefecture?: string;
   } | null;
 };
 

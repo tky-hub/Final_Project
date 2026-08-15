@@ -3,6 +3,7 @@
 import { FeedbackMessage } from '@/components/FeedbackMessage';
 import { MountainForm } from '@/features/admin-places/MountainForm';
 import { SacredPlaceForm } from '@/features/admin-places/SacredPlaceForm';
+import { PlaceRequestsPanel } from '@/features/admin-places/PlaceRequestsPanel';
 import { adminPlacesApi, adminPlacesErrorMessage } from '@/lib/api/admin-places';
 import { authClient } from '@/lib/auth-client';
 import type {
@@ -194,6 +195,7 @@ export function AdminPlacesPage() {
   const items = tab === 'mountains' ? mountains : places;
   return (
     <section className="px-4 pb-10">
+      <PlaceRequestsPanel />
       <div className="rounded-3xl bg-white p-5 shadow-sm md:p-7">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>

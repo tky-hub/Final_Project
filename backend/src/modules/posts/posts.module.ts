@@ -1,5 +1,4 @@
 import { Module } from '@nestjs/common';
-import { LocationResolveModule } from './location-resolve/location-resolve.module';
 import { MapPinsModule } from './map-pins/map-pins.module';
 import { ImageModule } from './image/image.module';
 import { PostsController } from './posts.controller';
@@ -14,7 +13,7 @@ import { AuthModule } from '../../auth/auth.module';
  * #77（画像アップロード）対応：ImageModuleを追加。
  */
 @Module({
-  imports: [AuthModule, LocationResolveModule, MapPinsModule, ImageModule, PrismaModule],
+  imports: [AuthModule, MapPinsModule, ImageModule, PrismaModule],
   controllers: [PostsController],
   providers: [PostsService],
 })

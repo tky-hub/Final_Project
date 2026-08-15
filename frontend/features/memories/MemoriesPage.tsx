@@ -79,7 +79,7 @@ function MemoryCard({
           // eslint-disable-next-line @next/next/no-img-element
           <img
             src={memory.photoUrl}
-            alt={`${memory.site.name}で撮影した記録写真`}
+            alt={`${memory.site?.name ?? memory.mountain?.name ?? '山・聖地'}で撮影した記録写真`}
             className="absolute inset-0 h-full w-full object-cover"
           />
         ) : (
@@ -96,21 +96,25 @@ function MemoryCard({
             {memory.mountain.name}
           </p>
         )}
-        <h2 className="text-txt-main mt-2 text-xl font-bold">{memory.site.name}</h2>
+        <h2 className="text-txt-main mt-2 text-xl font-bold">
+          {memory.site?.name ?? memory.mountain?.name}
+        </h2>
         <p className="text-txt-main/70 mt-2 flex flex-wrap gap-x-3 gap-y-1 text-sm">
           <span>記録日：{formatDate(memory.recordedAt)}</span>
-          <span>{memory.site.prefecture}</span>
+          <span>{memory.site?.prefecture ?? memory.mountain?.prefecture}</span>
         </p>
         <p className="text-txt-main/80 mt-4 line-clamp-3 text-sm leading-7">
           {memory.caption?.trim() || 'コメントはありません。'}
         </p>
         <div className="mt-5 flex flex-wrap items-center gap-3">
-          <Link
-            href={`/sacred-places/${encodeURIComponent(memory.site.id)}`}
-            className="bg-secondary text-txt-sub hover:bg-secondary/90 rounded-xl px-4 py-2.5 text-sm font-semibold"
-          >
-            聖地詳細を見る
-          </Link>
+          {memory.site && (
+            <Link
+              href={`/sacred-places/${encodeURIComponent(memory.site.id)}`}
+              className="bg-secondary text-txt-sub hover:bg-secondary/90 rounded-xl px-4 py-2.5 text-sm font-semibold"
+            >
+              聖地詳細を見る
+            </Link>
+          )}
           <button
             type="button"
             disabled={isDeleting}
