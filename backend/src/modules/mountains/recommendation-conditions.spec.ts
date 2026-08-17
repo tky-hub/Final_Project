@@ -20,6 +20,14 @@ describe('parseRecommendationConditions', () => {
     expect(parseRecommendationConditions(JSON.stringify(valid))).toEqual(valid);
   });
 
+  it('モデルが返した文字列のnullを未指定条件へ正規化する', () => {
+    expect(
+      parseRecommendationConditions(
+        JSON.stringify({ ...valid, area: 'null', workTitle: ' null ' }),
+      ),
+    ).toEqual({ ...valid, area: null, workTitle: null });
+  });
+
   it.each([
     { ...valid, features: ['snow'] },
     { ...valid, sacredSiteTypes: ['castle'] },

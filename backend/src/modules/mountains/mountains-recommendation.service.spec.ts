@@ -150,6 +150,22 @@ describe('MountainsRecommendationService', () => {
     },
   );
 
+  it.each([
+    ['九州', ['福岡県', '佐賀県', '長崎県', '熊本県', '大分県', '宮崎県', '鹿児島県', '沖縄県']],
+    ['東北地方', ['青森県', '岩手県', '宮城県', '秋田県', '山形県', '福島県']],
+  ])('%sを構成都道府県のOR検索へ展開する', async (area, prefectures) => {
+    extract.mockResolvedValue({ ...baseConditions, area });
+    findMany.mockResolvedValue([]);
+
+    await service.recommend({ query: `${area}の山` });
+
+    expect(findMany.mock.calls[0][0].where).toMatchObject({
+      OR: prefectures.map((prefecture) => ({
+        prefecture: { contains: prefecture, mode: 'insensitive' },
+      })),
+    });
+  });
+
   it('聖地なしは山に紐づく聖地がない条件とし、独立聖地を結合しない', async () => {
     extract.mockResolvedValue({ ...baseConditions, hasSacredSites: false });
     findMany.mockResolvedValue([candidate]);
