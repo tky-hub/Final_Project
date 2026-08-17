@@ -211,6 +211,29 @@ docker compose exec backend npx @better-auth/cli generate  # Better Auth関連�
 - OpenAI等、MVPに残る外部APIキーはGit管理外の`.env`で管理する。Google Mapsキーは使用しない
 - AWSのアカウント・認証情報・SDK・サービスはMVPで使用しない
 
+### OpenAI自然文推薦の実結合確認
+
+実結合は開発用のプロジェクトキーと利用上限をOpenAI Platform側で準備したうえで、
+Git管理外の`.env`に`OPENAI_API_KEY`と`OPENAI_MODEL`を設定して実施する。キー値を表示する
+`docker compose config`や`env`の出力は記録へ貼り付けない。コンテナへの注入は値ではなく存在だけを確認する。
+
+```powershell
+docker compose up --build -d
+docker compose exec backend node -e "console.log(Boolean(process.env.OPENAI_API_KEY))"
+docker compose exec backend npx prisma migrate deploy
+docker compose exec backend npm run seed
+```
+
+実キーなしの再実行性は、バックエンドの環境変数を空に上書きして確認できる。
+
+```powershell
+docker compose exec -e OPENAI_API_KEY= backend npm test -- --runInBand
+docker compose exec -e OPENAI_API_KEY= backend npm run build
+```
+
+実結合の確認項目と秘密情報を含まない結果は
+[`docs/openai-integration-validation.md`](./docs/openai-integration-validation.md)へ記録する。
+
 ## MVP環境構成
 
 開発段階のMVPは、ローカルのDocker Composeだけを実行・検証対象とする。AWS、Vercel、Render、Railway等への外部デプロイ、ステージング環境、本番環境の構築・運用は将来拡張として別途設計する。

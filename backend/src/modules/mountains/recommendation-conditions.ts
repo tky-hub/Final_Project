@@ -74,6 +74,10 @@ function isNullableString(value: unknown, maxLength: number): value is string | 
   );
 }
 
+function normalizeNullableString(value: unknown): unknown {
+  return typeof value === 'string' && value.trim().toLowerCase() === 'null' ? null : value;
+}
+
 function isNullableInteger(
   value: unknown,
   minimum: number,
@@ -110,6 +114,8 @@ export function parseRecommendationConditions(json: string): RecommendationCondi
   }
 
   const value = parsed as Record<string, unknown>;
+  value.area = normalizeNullableString(value.area);
+  value.workTitle = normalizeNullableString(value.workTitle);
   if (Object.keys(value).some((key) => !CONDITION_KEYS.has(key))) {
     throw new Error('AIの条件抽出結果に未許可の項目があります');
   }
