@@ -16,23 +16,43 @@ async function mockHomeApi(page: Page) {
       return;
     }
     if (pathname === '/api/map/pins') {
-      await json(route, [
-        {
-          id: '22222222-2222-4222-8222-222222222222',
-          kind: 'mountain',
-          mountainId: '22222222-2222-4222-8222-222222222222',
-          name: 'レスポンシブ確認用の長い山名称',
-          prefecture: '東京都',
-          elevation: 599,
-          lat: 35.625,
-          lng: 139.244,
-          siteId,
-          siteIds: [siteId],
-          thumbnailUrl: null,
-          isSeed: true,
-          authorId: null,
-        },
-      ]);
+      const category = new URL(route.request().url()).searchParams.get('category');
+      await json(
+        route,
+        category === 'category-temple'
+          ? [
+              {
+                id: siteId,
+                kind: 'sacred-site',
+                mountainId: '22222222-2222-4222-8222-222222222222',
+                name: 'カテゴリー確認用聖地',
+                prefecture: '東京都',
+                lat: 35.626,
+                lng: 139.245,
+                siteId,
+                thumbnailUrl: null,
+                isSeed: true,
+                authorId: null,
+              },
+            ]
+          : [
+              {
+                id: '22222222-2222-4222-8222-222222222222',
+                kind: 'mountain',
+                mountainId: '22222222-2222-4222-8222-222222222222',
+                name: 'レスポンシブ確認用の長い山名称',
+                prefecture: '東京都',
+                elevation: 599,
+                lat: 35.625,
+                lng: 139.244,
+                siteId,
+                siteIds: [siteId],
+                thumbnailUrl: null,
+                isSeed: true,
+                authorId: null,
+              },
+            ],
+      );
       return;
     }
     if (pathname === '/api/categories') {
@@ -57,6 +77,27 @@ async function mockHomeApi(page: Page) {
           authorId: null,
         },
       ]);
+      return;
+    }
+    if (pathname === `/api/sacred-places/${siteId}/detail`) {
+      await json(route, {
+        id: siteId,
+        name: 'カテゴリー確認用聖地',
+        prefecture: '東京都',
+        description: 'カテゴリー選択後の聖地詳細です。',
+        photoUrl: null,
+        category: { id: 'category-temple', name: '神社・寺院', sortOrder: 10 },
+        annictWorkId: null,
+        mountain: {
+          id: '22222222-2222-4222-8222-222222222222',
+          name: 'レスポンシブ確認用の長い山名称',
+          elevation: 599,
+          difficulty: 'beginner',
+          recommendedSeason: 'autumn',
+        },
+        packingList: [],
+        posts: [],
+      });
       return;
     }
     if (pathname === `/api/sacred-places/${siteId}`) {
@@ -148,6 +189,10 @@ test('カテゴリー選択後も絞り込みを維持して聖地ピン詳細�
     'true',
   );
   await expect(page.getByRole('button', { name: 'レスポンシブ確認用の長い山名称' })).toHaveCount(0);
+
+  await page.getByRole('link', { name: /詳しくは/ }).click();
+  await expect(page).toHaveURL(new RegExp(`/sacred-places/${siteId}$`));
+  await expect(page.getByRole('heading', { name: 'カテゴリー確認用聖地' })).toBeVisible();
 });
 
 test('320px幅でも認証・規約画面の主要操作が表示領域に収まる', async ({ page }) => {

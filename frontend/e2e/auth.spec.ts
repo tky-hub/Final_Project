@@ -86,3 +86,47 @@ test('新規登録フォームから認証APIへ安全な入力だけを送信�
   expect(body).not.toHaveProperty('status');
   await expect(page).toHaveURL(/\/mypage$/);
 });
+
+test('ログイン済みユーザーが確認ダイアログからログアウトできる', async ({ page }) => {
+  let loggedIn = true;
+  await page.route(`${apiBaseUrl}/api/**`, async (route) => {
+    const request = route.request();
+    const path = new URL(request.url()).pathname;
+    if (path === '/api/auth/get-session') {
+      await route.fulfill({
+        json: loggedIn
+          ? {
+              session: { id: 'e2e-session', userId: 'e2e-user' },
+              user: {
+                id: 'e2e-user',
+                email: 'e2e@example.com',
+                name: 'E2Eユーザー',
+                role: 'user',
+                status: 'active',
+              },
+            }
+          : { session: null, user: null },
+      });
+      return;
+    }
+    if (path === '/api/auth/sign-out' && request.method() === 'POST') {
+      loggedIn = false;
+      await route.fulfill({ json: { success: true } });
+      return;
+    }
+    if (path === '/api/map/pins' || path === '/api/categories' || path === '/api/announcements') {
+      await route.fulfill({ json: [] });
+      return;
+    }
+    await route.fulfill({ status: 404, json: { message: 'not mocked' } });
+  });
+
+  await page.goto('/');
+  await page.getByRole('button', { name: 'ログアウト', exact: true }).click();
+  const dialog = page.getByRole('dialog', { name: 'ログアウトしますか？' });
+  await expect(dialog).toBeVisible();
+  await dialog.getByRole('button', { name: 'ログアウト', exact: true }).click();
+
+  await expect(page).toHaveURL(/\/sign-in$/);
+  expect(loggedIn).toBe(false);
+});
