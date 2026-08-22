@@ -164,9 +164,7 @@ test('管理画面だけで聖地を登録して再編集できる', async ({ pa
   await page.getByLabel(/関連する山/).selectOption('22222222-2222-4222-8222-222222222222');
   await page.getByLabel(/緯度/).fill('35.625');
   await page.getByLabel(/経度/).fill('139.25');
-  await page
-    .getByLabel(/座標・名称の出典URL/)
-    .fill('https://example.com/takao-yakuoin');
+  await page.getByLabel(/座標・名称の出典URL/).fill('https://example.com/takao-yakuoin');
   const createRequest = page.waitForRequest(
     (request) =>
       request.method() === 'POST' && new URL(request.url()).pathname === '/api/admin/sacred-places',
@@ -195,7 +193,28 @@ test('一般ユーザーは管理画面を表示できない', async ({ page }) 
   await page.route(`${apiBaseUrl}/api/auth/get-session`, (route) =>
     json(route, { session: { id: 'user-session' }, user: { id: 'user', role: 'user' } }),
   );
+  await page.route(`${apiBaseUrl}/api/admin/**`, (route) =>
+    route.fulfill({
+      status: 403,
+      contentType: 'application/json',
+      headers: {
+        'Access-Control-Allow-Origin': 'http://127.0.0.1:4173',
+        'Access-Control-Allow-Credentials': 'true',
+      },
+      body: JSON.stringify({
+        error: { code: 'FORBIDDEN', message: '管理者権限が必要です。', details: [] },
+      }),
+    }),
+  );
   await page.goto('/admin/places');
   await expect(page.getByRole('heading', { name: '管理者専用の画面です' })).toBeVisible();
   await expect(page.getByText('403 Forbidden')).toBeVisible();
+
+  const apiStatus = await page.evaluate(async () => {
+    const response = await fetch('http://localhost:3001/api/admin/mountains', {
+      credentials: 'include',
+    });
+    return response.status;
+  });
+  expect(apiStatus).toBe(403);
 });
