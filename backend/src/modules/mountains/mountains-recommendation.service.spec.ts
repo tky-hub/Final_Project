@@ -166,6 +166,17 @@ describe('MountainsRecommendationService', () => {
     });
   });
 
+  it('静岡県を複数都道府県表記を含む山へ部分一致検索する', async () => {
+    extract.mockResolvedValue({ ...baseConditions, area: '静岡県' });
+    findMany.mockResolvedValue([]);
+
+    await service.recommend({ query: '静岡県' });
+
+    expect(findMany.mock.calls[0][0].where).toMatchObject({
+      prefecture: { contains: '静岡県', mode: 'insensitive' },
+    });
+  });
+
   it('聖地なしは山に紐づく聖地がない条件とし、独立聖地を結合しない', async () => {
     extract.mockResolvedValue({ ...baseConditions, hasSacredSites: false });
     findMany.mockResolvedValue([candidate]);

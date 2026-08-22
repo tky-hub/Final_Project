@@ -40,11 +40,13 @@ describe('fetchMapPins', () => {
     await expect(
       fetchMapPins({
         siteId: 'site/1',
+        keyword: '静岡県',
+        category: 'anime',
         boundingBox: { north: 45, south: 30, east: 146, west: 129 },
       }),
     ).resolves.toEqual([]);
     expect(fetchMock).toHaveBeenCalledWith(
-      'http://localhost:3001/api/map/pins?siteId=site%2F1&neLat=45&swLat=30&neLng=146&swLng=129',
+      'http://localhost:3001/api/map/pins?siteId=site%2F1&keyword=%E9%9D%99%E5%B2%A1%E7%9C%8C&category=anime&neLat=45&swLat=30&neLng=146&swLng=129',
       { credentials: 'include', cache: 'no-store' },
     );
   });

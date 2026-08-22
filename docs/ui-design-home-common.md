@@ -332,9 +332,9 @@
 
 | # | Method | Endpoint | 用途 | 認証 | レスポンス（主要項目・DBカラム対応） |
 |---|---|---|---|---|---|
-| 1 | GET | `/api/sacred-places` | 地図表示用のピン一覧取得 | 不要（ゲスト可）／会員は全件、ゲストはシード・最新のみ | `id, name, prefecture(sacred_sites.prefecture), lat(latitude), lng(longitude), thumbnailUrl(最新posts.photo_url), isSeed(created_by IS NULL)` の配列 |
+| 1 | GET | `/api/map/pins` | 公開中の山・聖地の地図ピン一覧取得 | 不要（ゲスト可） | `id, kind, mountainId, name, prefecture, elevation, lat, lng, siteId, siteIds, thumbnailUrl, isSeed, authorId` の配列 |
 | 2 | GET | `/api/categories` | カテゴリーボタンの選択肢取得 | 不要 | `id, name, sortOrder` の配列 |
-| 3 | GET | `/api/sacred-places?category=xxx&keyword=xxx` | 検索・カテゴリー絞り込み | 不要 | 同上（フィルタ済み） |
+| 3 | GET | `/api/map/pins?category=xxx&keyword=xxx` | 山名・読み・聖地名・都道府県・カテゴリーによる検索。検索結果と地図ピンは同じ集合を使用する | 不要 | 同上（フィルタ済み） |
 | 4 | GET | `/api/announcements` | お知らせ欄の表示 | 不要 | `id, title, content, mountainId, publishedAt` の配列 |
 | 5 | GET | `/api/auth/session` | ログイン状態判定（ヘッダー／CTA出し分け） | - | `{ user: {...} \| null }` |
 

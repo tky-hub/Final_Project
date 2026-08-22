@@ -62,6 +62,8 @@ describe('RecommendationConditionExtractorService', () => {
 
   it.each([
     ['東京にある山', null, '東京都'],
+    ['静岡県', null, '静岡県'],
+    ['静岡でおすすめの山', null, '静岡県'],
     ['京都の初心者向けの山', null, '京都府'],
     ['東京', null, '東京都'],
     ['東京から公共交通で行ける山', null, null],
@@ -76,5 +78,16 @@ describe('RecommendationConditionExtractorService', () => {
     } as unknown as LlmService);
 
     await expect(service.extract(query)).resolves.toMatchObject({ area: expected });
+  });
+
+  it('モデルが未定義の地域を返した場合は安全に拒否する', async () => {
+    const callLLM: jest.MockedFunction<LlmService['callLLM']> = jest
+      .fn()
+      .mockResolvedValue(JSON.stringify({ ...baseResponse, area: '架空県' }));
+    const service = new RecommendationConditionExtractorService({
+      callLLM,
+    } as unknown as LlmService);
+
+    await expect(service.extract('おすすめの山')).rejects.toThrow('地域条件');
   });
 });

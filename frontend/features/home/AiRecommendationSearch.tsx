@@ -120,7 +120,10 @@ function RecommendationCard({ recommendation }: { recommendation: MountainRecomm
   const featureTags = recommendation.facts.featureTags
     .map((tag) => FEATURE_LABELS[tag])
     .filter((label): label is string => Boolean(label));
-  const relatedPlaceIds = recommendation.sacredPlaces.map(({ id }) => id);
+  const relatedPlaceIds = [
+    recommendation.mountainId,
+    ...recommendation.sacredPlaces.map(({ id }) => id),
+  ];
 
   const showOnMap = () => {
     highlightPlaces(relatedPlaceIds);

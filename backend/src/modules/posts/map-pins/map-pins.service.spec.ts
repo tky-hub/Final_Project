@@ -188,6 +188,40 @@ describe('MapPinsService', () => {
     });
   });
 
+  it('静岡を正式名へ正規化し、山名・都道府県・関連聖地を同じ検索結果へ含める', async () => {
+    prisma.mountain.findMany.mockResolvedValue([
+      {
+        ...mockMountain,
+        id: 'mountain-fuji',
+        name: '富士山',
+        prefecture: '山梨県 静岡県',
+        elevation: 3776,
+        sacredSites: [],
+      },
+    ]);
+    const query = new FindMapPinsQueryDto();
+    query.keyword = '静岡';
+
+    const result = await service.findAll(query);
+
+    const findManyCalls = prisma.mountain.findMany.mock.calls as unknown as Array<
+      [{ where: { isPublished: boolean; AND: Array<{ OR: unknown[] }> } }]
+    >;
+    const findManyCall = findManyCalls[0][0];
+    expect(findManyCall.where.isPublished).toBe(true);
+    expect(findManyCall.where.AND[0].OR).toEqual(
+      expect.arrayContaining([
+        { name: { contains: '静岡県', mode: 'insensitive' } },
+        { prefecture: { contains: '静岡県', mode: 'insensitive' } },
+      ]),
+    );
+    expect(result[0]).toMatchObject({
+      id: 'mountain-fuji',
+      name: '富士山',
+      prefecture: '山梨県 静岡県',
+    });
+  });
+
   it('118座を渡された場合は重複なく118ピン返す', async () => {
     const mountains = Array.from({ length: 118 }, (_, index) => ({
       ...mockMountain,

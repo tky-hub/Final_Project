@@ -10,6 +10,7 @@ describe('HomeSearch', () => {
   beforeEach(() => {
     vi.mocked(useHomeFilter).mockReturnValue({
       keyword: '',
+      appliedKeyword: '',
       setKeyword: vi.fn(),
       categories: [],
       categoriesErrorMessage: null,

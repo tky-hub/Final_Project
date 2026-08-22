@@ -100,7 +100,7 @@
 | GET | `/api/posts` | 投稿一覧取得（聖地ID・エリア・ユーザーIDでの絞り込み対応） |
 | GET | `/api/posts/{post_id}` | 投稿詳細の取得 |
 | DELETE | `/api/posts/{post_id}` | 投稿の削除（投稿者本人のみ） |
-| GET | `/api/map/pins` | 地図表示用のピン一覧取得（bounding box・聖地IDで絞り込み）。**レスポンス形式は①とのすり合わせにより確定（7/23）**：`lat`/`lng`は度（decimal degrees）表記の数値で返す（`35.6812`のような小数。度分秒形式・文字列不可）。座標系はWGS84（Googleジオコーディングの結果をそのまま利用） |
+| GET | `/api/map/pins` | 公開中の山・聖地を地図ピンとして取得する。`keyword`（山名・読み・聖地名・都道府県等）、`category`（聖地カテゴリID）、bounding box、聖地IDで絞り込み可能。都道府県単独入力は正式名へ正規化し、山と聖地へ同じ条件を適用する。`lat`/`lng`はWGS84の度（decimal degrees）表記の数値で返す |
 
 **レスポンス例（確定）**：
 ​```json

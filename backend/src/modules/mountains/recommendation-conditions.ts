@@ -1,4 +1,5 @@
 import type { SacredSiteType } from '../../seed/seed-data';
+import { normalizeRecommendationArea, RECOMMENDATION_AREAS } from '../../common/prefectures';
 
 export const DIFFICULTIES = ['beginner', 'intermediate', 'advanced'] as const;
 export const SEASONS = ['spring', 'summer', 'autumn', 'winter'] as const;
@@ -44,7 +45,7 @@ export const RECOMMENDATION_CONDITIONS_SCHEMA: Record<string, unknown> = {
     'hasSacredSites',
   ],
   properties: {
-    area: { type: ['string', 'null'], maxLength: 50 },
+    area: { enum: [...RECOMMENDATION_AREAS, null] },
     difficulty: { enum: [...DIFFICULTIES, null] },
     season: { enum: [...SEASONS, null] },
     minElevation: { type: ['integer', 'null'], minimum: 0, maximum: 10000 },
@@ -116,6 +117,13 @@ export function parseRecommendationConditions(json: string): RecommendationCondi
   const value = parsed as Record<string, unknown>;
   value.area = normalizeNullableString(value.area);
   value.workTitle = normalizeNullableString(value.workTitle);
+  if (typeof value.area === 'string') {
+    const normalizedArea = normalizeRecommendationArea(value.area);
+    if (!normalizedArea) {
+      throw new Error('AIの地域条件が許可された都道府県・地方に適合しません');
+    }
+    value.area = normalizedArea;
+  }
   if (Object.keys(value).some((key) => !CONDITION_KEYS.has(key))) {
     throw new Error('AIの条件抽出結果に未許可の項目があります');
   }

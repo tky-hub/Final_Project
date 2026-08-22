@@ -14,6 +14,7 @@ describe('CategoryFilter', () => {
     selectCategory.mockReset();
     vi.mocked(useHomeFilter).mockReturnValue({
       keyword: '',
+      appliedKeyword: '',
       setKeyword: vi.fn(),
       categories: [
         { id: selectedCategoryId, name: '神社・寺院', sortOrder: 10 },

@@ -21,6 +21,7 @@ describe('MainMap', () => {
   beforeEach(() => {
     vi.mocked(useHomeFilter).mockReturnValue({
       keyword: '',
+      appliedKeyword: '',
       setKeyword: vi.fn(),
       categories: [],
       categoriesErrorMessage: null,
@@ -107,6 +108,7 @@ describe('MainMap', () => {
   it('AI推薦の関連聖地ピンだけを強調する', async () => {
     vi.mocked(useHomeFilter).mockReturnValue({
       keyword: '',
+      appliedKeyword: '',
       setKeyword: vi.fn(),
       categories: [],
       categoriesErrorMessage: null,
@@ -163,5 +165,45 @@ describe('MainMap', () => {
     expect(screen.getByRole('button', { name: '推薦対象外の聖地' })).not.toHaveAttribute(
       'aria-current',
     );
+  });
+
+  it('静岡県の検索結果として富士山ピンを表示する', async () => {
+    vi.mocked(useHomeFilter).mockReturnValue({
+      keyword: '静岡県',
+      appliedKeyword: '静岡県',
+      setKeyword: vi.fn(),
+      categories: [],
+      categoriesErrorMessage: null,
+      selectedCategoryId: null,
+      selectCategory: vi.fn(),
+      places: [
+        {
+          id: 'mountain-fuji',
+          kind: 'mountain',
+          mountainId: 'mountain-fuji',
+          name: '富士山',
+          prefecture: '山梨県 静岡県',
+          elevation: 3776,
+          lat: 35.360738,
+          lng: 138.727373,
+          siteId: null,
+          siteIds: [],
+          thumbnailUrl: null,
+          isSeed: true,
+          authorId: null,
+        },
+      ],
+      isLoading: false,
+      errorMessage: null,
+      search: vi.fn(),
+      highlightedPlaceIds: [],
+      highlightPlaces: vi.fn(),
+      clearHighlightedPlaces: vi.fn(),
+    });
+    vi.mocked(fetchMapPins).mockResolvedValue([]);
+
+    render(<MainMap onPinClick={vi.fn()} />);
+
+    expect(screen.getByRole('button', { name: '富士山' })).toBeInTheDocument();
   });
 });

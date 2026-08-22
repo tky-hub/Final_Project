@@ -1,4 +1,6 @@
 import { Injectable } from '@nestjs/common';
+import { Prisma } from '../../../generated/prisma/client';
+import { normalizePrefecture } from '../../../common/prefectures';
 import { PrismaService } from '../../../prisma/prisma.service';
 import { FindMapPinsQueryDto } from './dto/find-map-pins-query.dto';
 import { MapPinDto } from './dto/map-pin.dto';
@@ -23,17 +25,74 @@ export class MapPinsService {
       query.swLat !== undefined &&
       query.swLng !== undefined;
 
-    const visibleSiteWhere = {
+    const rawKeyword = query.keyword?.trim() || null;
+    const keyword = rawKeyword ? (normalizePrefecture(rawKeyword) ?? rawKeyword) : null;
+    const visibleSiteBase: Prisma.SacredSiteWhereInput = {
       isPublished: true,
       OR: [{ createdBy: null }, { posts: { some: { deletedAt: null } } }],
       ...(query.siteId && { id: query.siteId }),
     };
 
-    const userSiteWhere = {
+    const siteKeywordFilter: Prisma.SacredSiteWhereInput | undefined = keyword
+      ? {
+          OR: [
+            { name: { contains: keyword, mode: 'insensitive' } },
+            { prefecture: { contains: keyword, mode: 'insensitive' } },
+            { description: { contains: keyword, mode: 'insensitive' } },
+            { annictWorkId: { contains: keyword, mode: 'insensitive' } },
+            { mountain: { is: { name: { contains: keyword, mode: 'insensitive' } } } },
+            { category: { is: { name: { contains: keyword, mode: 'insensitive' } } } },
+            {
+              references: {
+                some: {
+                  OR: [
+                    { title: { contains: keyword, mode: 'insensitive' } },
+                    { note: { contains: keyword, mode: 'insensitive' } },
+                  ],
+                },
+              },
+            },
+          ],
+        }
+      : undefined;
+    const siteCategoryFilter: Prisma.SacredSiteWhereInput | undefined = query.category
+      ? { categoryId: query.category }
+      : undefined;
+    const siteFilters = [siteKeywordFilter, siteCategoryFilter].filter(
+      (filter): filter is Prisma.SacredSiteWhereInput => Boolean(filter),
+    );
+    const visibleSiteWhere: Prisma.SacredSiteWhereInput = {
+      ...visibleSiteBase,
+      ...(siteFilters.length > 0 ? { AND: siteFilters } : {}),
+    };
+
+    const mountainFilters: Prisma.MountainWhereInput[] = [];
+    if (keyword) {
+      mountainFilters.push({
+        OR: [
+          { name: { contains: keyword, mode: 'insensitive' } },
+          { nameKana: { contains: keyword, mode: 'insensitive' } },
+          { prefecture: { contains: keyword, mode: 'insensitive' } },
+          {
+            sacredSites: {
+              some: { ...visibleSiteBase, AND: [siteKeywordFilter!] },
+            },
+          },
+        ],
+      });
+    }
+    if (siteCategoryFilter) {
+      mountainFilters.push({
+        sacredSites: { some: { ...visibleSiteBase, AND: [siteCategoryFilter] } },
+      });
+    }
+
+    const userSiteWhere: Prisma.SacredSiteWhereInput = {
       isPublished: true,
       createdBy: { not: null },
       posts: { some: { deletedAt: null } },
       ...(query.siteId && { id: query.siteId }),
+      ...(siteFilters.length > 0 ? { AND: siteFilters } : {}),
       ...(hasBoundingBox && {
         latitude: { gte: query.swLat, lte: query.neLat },
         longitude: { gte: query.swLng, lte: query.neLng },
@@ -45,6 +104,7 @@ export class MapPinsService {
         where: {
           isPublished: true,
           ...(query.siteId && { sacredSites: { some: visibleSiteWhere } }),
+          ...(mountainFilters.length > 0 ? { AND: mountainFilters } : {}),
           ...(hasBoundingBox && {
             latitude: { gte: query.swLat, lte: query.neLat },
             longitude: { gte: query.swLng, lte: query.neLng },

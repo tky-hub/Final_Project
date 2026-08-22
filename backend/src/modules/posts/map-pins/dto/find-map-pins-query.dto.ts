@@ -1,4 +1,4 @@
-import { IsOptional, IsUUID } from 'class-validator';
+import { IsOptional, IsString, IsUUID, MaxLength } from 'class-validator';
 import { Type } from 'class-transformer';
 import { IsLatitude, IsLongitude } from 'class-validator';
 import { ApiPropertyOptional } from '@nestjs/swagger';
@@ -12,6 +12,20 @@ import { ApiPropertyOptional } from '@nestjs/swagger';
  * 表示中の範囲だけピンを取得することで、全件取得を避ける。
  */
 export class FindMapPinsQueryDto {
+  /** 山名・聖地名・都道府県等での絞り込み */
+  @ApiPropertyOptional({ description: '山名、聖地名、都道府県等を検索する', maxLength: 100 })
+  @IsOptional()
+  @IsString()
+  @MaxLength(100)
+  keyword?: string;
+
+  /** 聖地カテゴリIDでの絞り込み */
+  @ApiPropertyOptional({ description: '聖地カテゴリID' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(100)
+  category?: string;
+
   /** bounding box: 北東の緯度(任意。指定する場合は4項目セットで必須) */
   @ApiPropertyOptional({ description: 'bounding box: 北東の緯度', example: 36.0 })
   @IsOptional()
