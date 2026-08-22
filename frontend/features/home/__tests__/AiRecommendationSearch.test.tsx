@@ -101,6 +101,7 @@ describe('AiRecommendationSearch', () => {
   beforeEach(() => {
     vi.mocked(useHomeFilter).mockReturnValue({
       keyword: '',
+      appliedKeyword: '',
       setKeyword: vi.fn(),
       categories: [],
       categoriesErrorMessage: null,
@@ -134,7 +135,7 @@ describe('AiRecommendationSearch', () => {
     expect(screen.getByRole('button', { name: '地域：東京都を条件から外す' })).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: /地図で見る/ }));
-    expect(highlightPlaces).toHaveBeenCalledWith(['site-1']);
+    expect(highlightPlaces).toHaveBeenCalledWith(['mountain-1', 'site-1']);
   });
 
   it('0件の場合は通常検索へ戻る導線を表示する', async () => {

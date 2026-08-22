@@ -5,6 +5,8 @@ const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001';
 
 type FetchMapPinsParams = {
   siteId?: string;
+  keyword?: string;
+  category?: string;
   // bounding box（表示範囲）での絞り込み。地図の拡大・縮小対応時に使用
   boundingBox?: { north: number; south: number; east: number; west: number };
 };
@@ -12,6 +14,8 @@ type FetchMapPinsParams = {
 export async function fetchMapPins(params: FetchMapPinsParams = {}): Promise<MapPin[]> {
   const query = new URLSearchParams();
   if (params.siteId) query.set('siteId', params.siteId);
+  if (params.keyword) query.set('keyword', params.keyword);
+  if (params.category) query.set('category', params.category);
   if (params.boundingBox) {
     query.set('neLat', String(params.boundingBox.north));
     query.set('swLat', String(params.boundingBox.south));

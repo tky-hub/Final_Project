@@ -21,13 +21,13 @@ type MainMapProps = {
 };
 
 export function MainMap({ onPinClick }: MainMapProps) {
-  const { keyword, selectedCategoryId, places, highlightedPlaceIds } = useHomeFilter();
+  const { appliedKeyword, selectedCategoryId, places, highlightedPlaceIds } = useHomeFilter();
   const { data: session } = authClient.useSession();
   const [mapPins, setMapPins] = useState<MapPin[]>([]);
   const [pinErrorMessage, setPinErrorMessage] = useState<string | null>(null);
   const [isLoadingPins, setIsLoadingPins] = useState(true);
 
-  const isFiltering = keyword !== '' || selectedCategoryId !== null;
+  const isFiltering = appliedKeyword !== '' || selectedCategoryId !== null;
 
   const loadPins = async () => {
     setIsLoadingPins(true);
