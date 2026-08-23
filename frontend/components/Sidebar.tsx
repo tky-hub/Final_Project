@@ -7,15 +7,21 @@ import { authClient } from '@/lib/auth-client';
 import type { MypageSessionUser } from '@/types/mypage';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useState } from 'react';
+import { useState, useSyncExternalStore } from 'react';
 
 export function Sidebar() {
+  const mounted = useSyncExternalStore(
+    () => () => undefined,
+    () => true,
+    () => false,
+  );
   const router = useRouter();
   const { isOpen, close } = useSidebar();
   const { data: session, isPending } = authClient.useSession();
   const [showAuthPrompt, setShowAuthPrompt] = useState(false);
 
-  const isLoggedIn = !isPending && !!session;
+  const isSessionPending = !mounted || isPending;
+  const isLoggedIn = mounted && !isPending && !!session;
   const currentUser = session?.user as MypageSessionUser | undefined;
   const isAdmin = isLoggedIn && currentUser?.role === 'admin';
 
@@ -107,7 +113,7 @@ export function Sidebar() {
           </Link>
 
           <div className="border-gray-scale mt-auto border-t pt-4">
-            {isPending ? null : isLoggedIn ? (
+            {isSessionPending ? null : isLoggedIn ? (
               <button
                 type="button"
                 onClick={handleSignOut}

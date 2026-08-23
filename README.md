@@ -276,15 +276,18 @@ docker compose exec -e OPENAI_API_KEY= backend npm run build
 - ユニットテスト：フロント・バックエンドともJest
 - E2E（API）：Jest + Supertest
 - E2E（UI）：Playwright
-- 手動確認：Swagger UI（`@nestjs/swagger`）
+- API仕様確認・試験：Swagger UI（`@nestjs/swagger`）。本番データの登録・修正には使用しない
+- [MVPリリース前検証記録](./docs/mvp-release-validation.md)
 - 8月第2週前後を目安に、一度早期に全体結合して動作確認する方針
 
 ```bash
 cd backend && npm run test:e2e   # 認証・権限境界を含むAPI E2E
-cd frontend && npm run test:e2e  # ログイン・新規登録のUIスモークテスト
+cd frontend && npm run test:e2e  # MVP主要シナリオのUI E2E
 ```
 
 初回のみ `cd frontend && npx playwright install chromium` でテスト用ブラウザを導入してください。
+Docker Composeでは`docker-compose.validation.yml`を重ね、Playwright公式イメージから
+`e2e`（回帰）または`release-smoke`（実DB・実認証）サービスを実行できます。
 
 ### 非機能設計
 

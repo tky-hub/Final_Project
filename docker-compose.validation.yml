@@ -1,0 +1,50 @@
+services:
+  backend:
+    environment:
+      # MVP回帰では実キーをコンテナへ注入しない。実通信はIssue 26の記録を参照する。
+      OPENAI_API_KEY: ""
+      BETTER_AUTH_SECRET: issue22-validation-secret-at-least-32-characters
+      BETTER_AUTH_TRUSTED_ORIGINS: http://localhost:3000,http://127.0.0.1:4173
+
+  e2e:
+    image: mcr.microsoft.com/playwright:v1.62.1-noble
+    working_dir: /app
+    init: true
+    ipc: host
+    volumes:
+      - ./frontend:/app
+      - e2e_node_modules:/app/node_modules
+      - e2e_next:/app/.next
+    environment:
+      CI: "true"
+    depends_on:
+      - frontend
+      - backend
+    command: sh -c "npm ci && npm run test:e2e"
+    profiles:
+      - validation
+
+  release-smoke:
+    image: mcr.microsoft.com/playwright:v1.62.1-noble
+    working_dir: /app
+    network_mode: service:backend
+    init: true
+    ipc: host
+    volumes:
+      - ./frontend:/app
+      - e2e_node_modules:/app/node_modules
+      - release_smoke_next:/app/.next
+    environment:
+      CI: "true"
+      RELEASE_SMOKE: "true"
+      NEXT_PUBLIC_API_URL: http://127.0.0.1:3001
+    depends_on:
+      - backend
+    command: sh -c "npm ci && npm run test:e2e -- e2e/release-compose.spec.ts"
+    profiles:
+      - validation
+
+volumes:
+  e2e_node_modules:
+  e2e_next:
+  release_smoke_next:

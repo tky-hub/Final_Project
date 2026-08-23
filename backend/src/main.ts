@@ -60,7 +60,9 @@ async function bootstrap() {
   // setGlobalPrefix('api') の影響は受けない（/api/docs にはならない）。
   const config = new DocumentBuilder()
     .setTitle('めぐり結び API')
-    .setDescription('動作確認用のSwagger UI')
+    .setDescription(
+      'API仕様確認・試験専用。Swagger UIを本番データの登録・修正手順には使用しません。',
+    )
     .setVersion('1.0')
     .build();
   const document = SwaggerModule.createDocument(app, config);
