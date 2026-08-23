@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useState } from 'react';
+import { useCallback, useState, useSyncExternalStore } from 'react';
 import { Menu } from 'lucide-react';
 import Image from 'next/image';
 import Link from 'next/link';
@@ -10,6 +10,11 @@ import { useSidebar } from '@/components/SidebarProvider';
 import { authClient } from '@/lib/auth-client';
 
 export function Header() {
+  const mounted = useSyncExternalStore(
+    () => () => undefined,
+    () => true,
+    () => false,
+  );
   const router = useRouter();
   const { data: session, isPending } = authClient.useSession();
   const { toggle } = useSidebar();
@@ -17,7 +22,8 @@ export function Header() {
   const [isSigningOut, setIsSigningOut] = useState(false);
   const [logoutError, setLogoutError] = useState('');
 
-  const isLoggedIn = !isPending && Boolean(session);
+  const isSessionPending = !mounted || isPending;
+  const isLoggedIn = mounted && !isPending && Boolean(session);
 
   function handleAuthButtonClick() {
     if (isLoggedIn) {
@@ -84,10 +90,10 @@ export function Header() {
         <button
           type="button"
           onClick={handleAuthButtonClick}
-          disabled={isPending}
+          disabled={isSessionPending}
           className="bg-accent text-txt-main min-h-11 shrink-0 rounded-full px-2.5 py-1.5 text-xs font-medium transition-opacity disabled:opacity-50 sm:px-3 sm:text-sm"
         >
-          {isPending ? '確認中…' : isLoggedIn ? 'ログアウト' : 'ログイン'}
+          {isSessionPending ? '確認中…' : isLoggedIn ? 'ログアウト' : 'ログイン'}
         </button>
       </header>
 
