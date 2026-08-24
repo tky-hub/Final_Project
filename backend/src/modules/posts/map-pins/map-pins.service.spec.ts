@@ -20,6 +20,7 @@ describe('MapPinsService', () => {
     latitude: 35.625128,
     longitude: 139.243725,
     sacredSites: [{ id: siteId }],
+    posts: [],
   };
   const visibleSiteWhere = {
     isPublished: true,
@@ -30,6 +31,15 @@ describe('MapPinsService', () => {
       where: visibleSiteWhere,
       orderBy: { id: 'asc' },
       select: { id: true },
+    },
+    posts: {
+      where: {
+        deletedAt: null,
+        AND: [{ photoUrl: { not: null } }, { photoUrl: { not: '' } }],
+      },
+      orderBy: [{ postedAt: 'desc' }, { id: 'desc' }],
+      select: { photoUrl: true },
+      take: 1,
     },
   };
 
@@ -87,6 +97,24 @@ describe('MapPinsService', () => {
 
     expect(result.siteId).toBeNull();
     expect(result.siteIds).toEqual([]);
+  });
+
+  it('山の最新の有効な投稿画像をサムネイルとして返す', async () => {
+    prisma.mountain.findMany.mockResolvedValue([
+      { ...mockMountain, posts: [{ photoUrl: '/uploads/mountains/takao.jpg' }] },
+    ]);
+
+    const [result] = await service.findAll(new FindMapPinsQueryDto());
+
+    expect(result.thumbnailUrl).toBe('/uploads/mountains/takao.jpg');
+  });
+
+  it('山に有効な投稿画像がない場合はサムネイルをnullで返す', async () => {
+    prisma.mountain.findMany.mockResolvedValue([{ ...mockMountain, posts: [] }]);
+
+    const [result] = await service.findAll(new FindMapPinsQueryDto());
+
+    expect(result.thumbnailUrl).toBeNull();
   });
 
   it('未削除投稿を持つユーザー作成聖地は山ピンに加えて返す', async () => {
@@ -147,6 +175,7 @@ describe('MapPinsService', () => {
           orderBy: { id: 'asc' },
           select: { id: true },
         },
+        posts: expectedInclude.posts,
       },
       orderBy: { nameKana: 'asc' },
     });

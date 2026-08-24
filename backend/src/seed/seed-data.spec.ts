@@ -32,7 +32,7 @@ describe('MVP seed data', () => {
 
   it('contains the curated Excel dataset without duplicating Takao or Tsukuba', () => {
     expect(seedData.mountains).toHaveLength(118);
-    expect(seedData.sacredSites).toHaveLength(42);
+    expect(seedData.sacredSites).toHaveLength(44);
     expect(seedData.mountains.filter(({ name }) => name === '高尾山')).toHaveLength(1);
     expect(seedData.mountains.filter(({ name }) => name === '筑波山')).toHaveLength(1);
     expect(seedData.sacredSites.filter(({ mountainId }) => mountainId === null)).toHaveLength(5);
@@ -112,7 +112,9 @@ describe('MVP seed data', () => {
       ({ sourceType }) => sourceType === 'anime_official',
     );
     expect(mountainReferences).toHaveLength(16);
-    expect(seedData.sacredSiteReferences).toHaveLength(16);
+    expect(
+      seedData.sacredSiteReferences.filter(({ sourceType }) => sourceType === 'anime_official'),
+    ).toHaveLength(16);
     expect(
       seedData.sacredSites.filter(({ name }) => name.startsWith('ヤマノススメ公式登場地・')),
     ).toHaveLength(16);
@@ -123,6 +125,30 @@ describe('MVP seed data', () => {
         ),
       ),
     ).toBe(true);
+  });
+
+  it('registers the two official summit shrines as Mount Fuji sacred sites', () => {
+    const mountFuji = seedData.mountains.find(({ name }) => name === '富士山');
+    const shrineNames = new Set(['富士山本宮浅間大社奥宮', '久須志神社']);
+    const summitShrines = seedData.sacredSites.filter(({ name }) => shrineNames.has(name));
+
+    expect(mountFuji).toBeDefined();
+    expect(summitShrines).toHaveLength(2);
+    expect(
+      summitShrines.every(
+        ({ mountainId, categoryId, sacredSiteType, workTitle }) =>
+          mountainId === mountFuji!.id &&
+          categoryId === '10000000-0000-4000-8000-000000000001' &&
+          sacredSiteType === 'shrine' &&
+          workTitle === null,
+      ),
+    ).toBe(true);
+    expect(
+      seedData.sacredSiteReferences.filter(
+        ({ siteId, sourceType }) =>
+          summitShrines.some(({ id }) => id === siteId) && sourceType === 'shrine_official',
+      ),
+    ).toHaveLength(2);
   });
 
   it('rejects unsupported feature tags', () => {

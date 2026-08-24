@@ -1,5 +1,6 @@
 'use client';
 
+import { MountainImage } from '@/features/mountain/MountainImage';
 import type { MapPin } from '@/types/map-pin';
 import Link from 'next/link';
 
@@ -32,6 +33,9 @@ export function MountainPinModal({ pin, onClose }: MountainPinModalProps) {
           ×
         </button>
 
+        <div className="bg-gray-light mb-4 aspect-video w-full overflow-hidden rounded-xl">
+          <MountainImage mountainName={pin.name} photoUrl={pin.thumbnailUrl} />
+        </div>
         <p className="text-txt-main/60 pr-12 text-sm">{pin.prefecture}</p>
         <h2 className="font-zen-antique-soft mt-1 pr-12 text-xl font-bold">{pin.name}</h2>
         <p className="mt-3 text-sm">標高 {pin.elevation.toLocaleString('ja-JP')}m</p>

@@ -6,6 +6,7 @@ import {
 import {
   expandedMountainEquipment,
   expandedMountains,
+  fujiSummitSacredSites,
   mountainReferences,
   sacredSiteReferences,
   yamanosusumeSacredSites,
@@ -208,6 +209,7 @@ export const seedData: SeedData = {
     },
     ...additionalSacredSites,
     ...yamanosusumeSacredSites,
+    ...fujiSummitSacredSites,
   ],
   equipment: [
     { id: '40000000-0000-4000-8000-000000000001', name: '登山靴', icon: 'hiking-boots' },

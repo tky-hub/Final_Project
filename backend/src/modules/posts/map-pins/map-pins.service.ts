@@ -116,6 +116,15 @@ export class MapPinsService {
             orderBy: { id: 'asc' },
             select: { id: true },
           },
+          posts: {
+            where: {
+              deletedAt: null,
+              AND: [{ photoUrl: { not: null } }, { photoUrl: { not: '' } }],
+            },
+            orderBy: [{ postedAt: 'desc' }, { id: 'desc' }],
+            select: { photoUrl: true },
+            take: 1,
+          },
         },
         orderBy: { nameKana: 'asc' },
       }),
@@ -136,7 +145,7 @@ export class MapPinsService {
       lng: Number(mountain.longitude),
       siteId: mountain.sacredSites[0]?.id ?? null,
       siteIds: mountain.sacredSites.map((site) => site.id),
-      thumbnailUrl: null,
+      thumbnailUrl: mountain.posts[0]?.photoUrl?.trim() || null,
       isSeed: true,
       authorId: null,
     }));
