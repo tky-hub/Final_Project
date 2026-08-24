@@ -4,6 +4,9 @@ import { applyOfficialRouteResearch, makeOfficialRouteReferences } from './offic
 const VERIFIED_AT = '2026-08-10T00:00:00.000Z';
 const GSI_SOURCE = 'https://web2.gsi.go.jp/kihonjohochousa/kihonjohochousa41139.html';
 const HYAKUMEIZAN_SOURCE = 'https://www.jspacesystems.or.jp/ersdac/ASTERimage4/library0_J.html';
+const FUJI_SUMMIT_SHRINES_SOURCE = 'https://fuji-hongu.or.jp/sengen/hongu/index.html';
+const FUJI_SUMMIT_SHRINES_VERIFIED_AT = '2026-08-23T00:00:00.000Z';
+const SHRINE_CATEGORY_ID = '10000000-0000-4000-8000-000000000001';
 const NATURAL_CATEGORY_ID = '10000000-0000-4000-8000-000000000002';
 const BOOTS_ID = '40000000-0000-4000-8000-000000000001';
 const RAINWEAR_ID = '40000000-0000-4000-8000-000000000002';
@@ -281,6 +284,40 @@ export const yamanosusumeSacredSites: SeedData['sacredSites'] = animeAppearances
   },
 );
 
+const fujiMountain = mountainByName.get('富士山');
+if (!fujiMountain) throw new Error('missing Mount Fuji seed data');
+
+export const fujiSummitSacredSites: SeedData['sacredSites'] = [
+  {
+    id: '30000000-0000-4000-8000-000000001501',
+    mountainId: fujiMountain.id,
+    name: '富士山本宮浅間大社奥宮',
+    categoryId: SHRINE_CATEGORY_ID,
+    description:
+      '富士宮口から登りつめた富士山頂に鎮座し、浅間大神（木花之佐久夜毘売命）を主祭神として祀る富士山本宮浅間大社の奥宮。',
+    sacredSiteType: 'shrine',
+    workTitle: null,
+    prefecture: '静岡県',
+    latitude: '35.359738',
+    longitude: '138.731208',
+    thumbnailUrl: null,
+  },
+  {
+    id: '30000000-0000-4000-8000-000000001502',
+    mountainId: fujiMountain.id,
+    name: '久須志神社',
+    categoryId: SHRINE_CATEGORY_ID,
+    description:
+      '吉田口・須走口の富士山頂に鎮座する富士山本宮浅間大社奥宮の末社。東北奥宮とも呼ばれ、大名牟遅命と少彦名命を祀る。',
+    sacredSiteType: 'shrine',
+    workTitle: null,
+    prefecture: '静岡県',
+    latitude: '35.365623',
+    longitude: '138.732950',
+    thumbnailUrl: null,
+  },
+];
+
 export const mountainReferences: SeedData['mountainReferences'] = [
   ...hyakumeizan.map((tuple, index) => {
     const [name] = tuple;
@@ -319,8 +356,8 @@ export const mountainReferences: SeedData['mountainReferences'] = [
   ...makeOfficialRouteReferences(expandedMountains),
 ];
 
-export const sacredSiteReferences: SeedData['sacredSiteReferences'] = animeAppearances.map(
-  ([name, sourceUrl, episode], index) => ({
+export const sacredSiteReferences: SeedData['sacredSiteReferences'] = [
+  ...animeAppearances.map(([name, sourceUrl, episode], index) => ({
     id: `80000000-0000-4000-8000-${String(index + 1).padStart(12, '0')}`,
     siteId: yamanosusumeSacredSites[index].id,
     sourceType: 'anime_official',
@@ -328,8 +365,17 @@ export const sacredSiteReferences: SeedData['sacredSiteReferences'] = animeAppea
     sourceUrl,
     note: `${name}の登場を公式ストーリー本文で確認`,
     verifiedAt: VERIFIED_AT,
-  }),
-);
+  })),
+  ...fujiSummitSacredSites.map((site, index) => ({
+    id: `80000000-0000-4000-8000-${String(1501 + index).padStart(12, '0')}`,
+    siteId: site.id,
+    sourceType: 'shrine_official',
+    title: `富士山本宮浅間大社公式サイト：${site.name}`,
+    sourceUrl: FUJI_SUMMIT_SHRINES_SOURCE,
+    note: '富士山頂上の鎮座地、御祭神および奥宮との関係を公式境内案内で確認',
+    verifiedAt: FUJI_SUMMIT_SHRINES_VERIFIED_AT,
+  })),
+];
 
 export const expandedMountainEquipment: SeedData['mountainEquipment'] = expandedMountains.flatMap(
   (mountain, mountainIndex) =>
